@@ -4,33 +4,22 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const MAX_ATTEMPTS_PER_WINDOW = 10;
 
-interface RateEntry {
-  count: number;
-  resetAt: number;
-}
-
-interface GlobalAuthStore {
-  claimedHash?: string;
-  ephemeralSecret?: Buffer;
-  attempts?: Map<string, RateEntry>;
-}
-
-const g = globalThis as unknown as { __zmAdminStore?: GlobalAuthStore };
+const g = globalThis;
 if (!g.__zmAdminStore) {
   g.__zmAdminStore = {
-    attempts: new Map<string, RateEntry>(),
+    attempts: new Map(),
   };
 }
 const store = g.__zmAdminStore;
 if (!store.attempts) {
-  store.attempts = new Map<string, RateEntry>();
+  store.attempts = new Map();
 }
 
-function getEnvPassword(): string {
+function getEnvPassword() {
   return (process.env.ADMIN_PASSWORD ?? '').trim();
 }
 
-function getSessionSecret(): Buffer {
+function getSessionSecret() {
   const explicitSecret = (process.env.ADMIN_SESSION_SECRET ?? '').trim();
   if (explicitSecret.length >= 16) {
     return crypto.createHash('sha256').update(explicitSecret).digest();
@@ -46,26 +35,25 @@ function getSessionSecret(): Buffer {
       .digest();
   }
 
-  // Ephemeral random secret for first-run preview before env secrets are set
   if (!store.ephemeralSecret) {
     store.ephemeralSecret = crypto.randomBytes(32);
   }
   return store.ephemeralSecret;
 }
 
-function timingSafeCompareStrings(a: string, b: string): boolean {
+function timingSafeCompareStrings(a, b) {
   const hashA = crypto.createHash('sha256').update(a).digest();
   const hashB = crypto.createHash('sha256').update(b).digest();
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
-function hashPasswordScrypt(password: string): string {
+function hashPasswordScrypt(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${derived}`;
 }
 
-function verifyScryptHash(password: string, stored: string): boolean {
+function verifyScryptHash(password, stored) {
   const [salt, keyHex] = stored.split(':');
   if (!salt || !keyHex) return false;
   const expected = Buffer.from(keyHex, 'hex');
@@ -74,7 +62,7 @@ function verifyScryptHash(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(expected, actual);
 }
 
-export function getAuthStatus(): { configured: boolean; claimed: boolean } {
+export function getAuthStatus() {
   const envConfigured = getEnvPassword().length > 0;
   return {
     configured: envConfigured,
@@ -82,12 +70,9 @@ export function getAuthStatus(): { configured: boolean; claimed: boolean } {
   };
 }
 
-export function checkRateLimit(clientKey: string): {
-  allowed: boolean;
-  retryAfterSec: number;
-} {
+export function checkRateLimit(clientKey) {
   const now = Date.now();
-  const map = store.attempts!;
+  const map = store.attempts;
   const entry = map.get(clientKey);
   if (!entry || now >= entry.resetAt) {
     map.set(clientKey, { count: 0, resetAt: now + RATE_WINDOW_MS });
@@ -102,9 +87,9 @@ export function checkRateLimit(clientKey: string): {
   return { allowed: true, retryAfterSec: 0 };
 }
 
-export function recordFailedAttempt(clientKey: string): void {
+export function recordFailedAttempt(clientKey) {
   const now = Date.now();
-  const map = store.attempts!;
+  const map = store.attempts;
   const entry = map.get(clientKey);
   if (!entry || now >= entry.resetAt) {
     map.set(clientKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -113,11 +98,11 @@ export function recordFailedAttempt(clientKey: string): void {
   }
 }
 
-export function clearRateLimit(clientKey: string): void {
-  store.attempts!.delete(clientKey);
+export function clearRateLimit(clientKey) {
+  store.attempts.delete(clientKey);
 }
 
-export function verifyAdminPassword(candidate: string): boolean {
+export function verifyAdminPassword(candidate) {
   if (typeof candidate !== 'string' || candidate.length === 0 || candidate.length > 256) {
     return false;
   }
@@ -131,10 +116,7 @@ export function verifyAdminPassword(candidate: string): boolean {
   return false;
 }
 
-export function claimInitialAdminPassword(password: string): {
-  ok: boolean;
-  error?: string;
-} {
+export function claimInitialAdminPassword(password) {
   if (getEnvPassword().length > 0) {
     return {
       ok: false,
@@ -157,7 +139,7 @@ export function claimInitialAdminPassword(password: string): {
   return { ok: true };
 }
 
-export function issueSessionToken(): { token: string; expiresAt: number } {
+export function issueSessionToken() {
   const iat = Date.now();
   const exp = iat + SESSION_TTL_MS;
   const payload = Buffer.from(JSON.stringify({ sub: 'admin', iat, exp })).toString(
@@ -173,10 +155,7 @@ export function issueSessionToken(): { token: string; expiresAt: number } {
   };
 }
 
-export function verifySessionToken(token: string | undefined): {
-  valid: boolean;
-  expiresAt?: number;
-} {
+export function verifySessionToken(token) {
   if (!token || typeof token !== 'string') return { valid: false };
   const parts = token.split('.');
   if (parts.length !== 2) return { valid: false };
@@ -197,7 +176,7 @@ export function verifySessionToken(token: string | undefined): {
   try {
     const parsed = JSON.parse(
       Buffer.from(payload, 'base64url').toString('utf8')
-    ) as { sub?: string; exp?: number };
+    );
     if (parsed.sub !== 'admin' || typeof parsed.exp !== 'number') {
       return { valid: false };
     }
@@ -210,16 +189,14 @@ export function verifySessionToken(token: string | undefined): {
   }
 }
 
-export function extractBearerToken(
-  authHeader: string | string[] | undefined
-): string | undefined {
+export function extractBearerToken(authHeader) {
   const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader;
   if (!raw || typeof raw !== 'string') return undefined;
   const match = /^Bearer\s+(.+)$/i.exec(raw.trim());
   return match?.[1];
 }
 
-export function extractClientKey(headers: Record<string, string | string[] | undefined>, fallbackIp?: string): string {
+export function extractClientKey(headers, fallbackIp) {
   const xff = headers['x-forwarded-for'];
   const raw = Array.isArray(xff) ? xff[0] : xff;
   const ip = (raw?.split(',')[0] ?? fallbackIp ?? 'unknown').trim();

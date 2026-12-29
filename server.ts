@@ -15,7 +15,7 @@ import {
   recordFailedAttempt,
   verifyAdminPassword,
   verifySessionToken,
-} from './server/adminAuth.ts';
+} from './server/adminAuth.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

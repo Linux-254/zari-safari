@@ -1,4 +1,3 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   checkRateLimit,
   clearRateLimit,
@@ -7,19 +6,9 @@ import {
   issueSessionToken,
   recordFailedAttempt,
   verifyAdminPassword,
-} from '../../server/adminAuth';
+} from '../../server/adminAuth.mjs';
 
-interface VercelReq extends IncomingMessage {
-  method?: string;
-  body?: unknown;
-}
-
-interface VercelRes extends ServerResponse {
-  status: (code: number) => VercelRes;
-  json: (data: unknown) => void;
-}
-
-export default function handler(req: VercelReq, res: VercelRes) {
+export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
@@ -36,10 +25,14 @@ export default function handler(req: VercelReq, res: VercelRes) {
     return;
   }
 
-  const body =
-    typeof req.body === 'string'
-      ? (JSON.parse(req.body || '{}') as { password?: unknown })
-      : (req.body as { password?: unknown } | undefined);
+  let body = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body || '{}');
+    } catch {
+      body = {};
+    }
+  }
 
   const password = typeof body?.password === 'string' ? body.password : '';
   const status = getAuthStatus();

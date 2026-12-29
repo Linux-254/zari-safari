@@ -11,8 +11,8 @@
   --color-sage: #8DA58A;
 
   --font-display: "Playfair Display", Georgia, serif;
-  --font-sans: "Lexend", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --font-script: "Caveat", cursive;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --font-script: "Kaushan Script", cursive;
   --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -43,13 +43,14 @@
 
   .script-kicker {
     font-family: var(--font-script);
-    color: #C9A35A;
-    font-size: clamp(1.25rem, 1.8vw, 1.55rem);
-    font-weight: 600;
-    line-height: 1.1;
+    color: #DFB567;
+    font-size: clamp(1.18rem, 1.7vw, 1.48rem);
+    font-weight: 400;
+    letter-spacing: 0.015em;
+    line-height: 1.2;
     display: inline-block;
-    padding-bottom: 0.25rem;
-    border-bottom: 1.5px solid rgba(201, 163, 90, 0.8);
+    padding-bottom: 0.3rem;
+    border-bottom: 1.5px solid rgba(223, 181, 103, 0.72);
   }
 
   :focus-visible {
