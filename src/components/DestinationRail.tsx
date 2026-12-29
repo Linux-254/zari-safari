@@ -94,7 +94,7 @@ export function DestinationRail() {
           <VisualPlate
             imageKey="diani-aerial"
             className="w-full h-full"
-            imgClassName="scale-125 blur-3xl opacity-50 saturate-130"
+            imgClassName="scale-115 blur-xl opacity-48 saturate-125"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0D1A12]/66 via-[#132419]/46 to-[#0B140E]/78" />
         </div>

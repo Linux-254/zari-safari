@@ -130,7 +130,7 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
               imageKey={activeTour.imageKey}
               imageUrl={activeTour.coverImageUrl}
               className="w-full h-full"
-              imgClassName="scale-125 blur-3xl opacity-62 saturate-135 transition-opacity duration-500"
+              imgClassName="scale-115 blur-xl opacity-58 saturate-130 transition-opacity duration-500"
             />
           ) : null}
           <div className="absolute inset-0 bg-gradient-to-b from-[#0D1A12]/62 via-[#132419]/42 to-[#0B140E]/76" />

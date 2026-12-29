@@ -31,7 +31,7 @@ export function TrustList() {
         <VisualPlate
           imageKey="amboseli"
           className="w-full h-full"
-          imgClassName="scale-125 blur-3xl opacity-58 saturate-130"
+          imgClassName="scale-115 blur-xl opacity-54 saturate-125"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0D1A12]/62 via-[#14261A]/44 to-[#0B140E]/78" />
       </div>
@@ -76,7 +76,7 @@ export function TrustList() {
                 <VisualPlate
                   imageKey={PILLAR_BACKGROUNDS[idx % PILLAR_BACKGROUNDS.length]}
                   className="w-full h-full"
-                  imgClassName="scale-125 blur-2xl opacity-32 saturate-125"
+                  imgClassName="scale-115 blur-lg opacity-32 saturate-120"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-[#132419]/58 via-[#102016]/52 to-[#0B140E]/68" />
               </div>
