@@ -120,18 +120,21 @@ export function claimInitialAdminPassword(password) {
   if (getEnvPassword().length > 0) {
     return {
       ok: false,
-      error: 'Admin password is already managed by environment configuration.',
+      code: 'ENV_MANAGED',
+      error: 'Admin password is managed by server environment configuration. Sign in with your password instead.',
     };
   }
   if (store.claimedHash) {
     return {
       ok: false,
-      error: 'First-run admin password has already been claimed.',
+      code: 'ALREADY_CLAIMED',
+      error: 'A desk password has already been set on this server. Sign in below with that password.',
     };
   }
   if (typeof password !== 'string' || password.trim().length < 8 || password.length > 256) {
     return {
       ok: false,
+      code: 'INVALID_PASSWORD',
       error: 'Choose a password of at least 8 characters.',
     };
   }

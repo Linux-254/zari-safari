@@ -117,6 +117,7 @@ export function AdminPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submittingAuth, setSubmittingAuth] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [forceLoginMode, setForceLoginMode] = useState(false);
 
   const isShowcaseMode = !staffRole;
   const [showcaseRole, setShowcaseRole] = useState<StaffRole>('manager');
@@ -342,7 +343,9 @@ export function AdminPage() {
   const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const isClaimFlow = authStatus && !authStatus.configured && !authStatus.claimed;
+    const isClaimFlow = Boolean(
+      authStatus && !authStatus.configured && !authStatus.claimed && !forceLoginMode
+    );
 
     if (isClaimFlow) {
       if (passwordInput.trim().length < 8) {
@@ -366,15 +369,41 @@ export function AdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: passwordInput }),
       });
-      const payload = (await res.json()) as { token?: string; error?: string };
+      const payload = (await res.json()) as {
+        token?: string;
+        error?: string;
+        code?: string;
+      };
       if (!res.ok || !payload.token) {
+        if (
+          isClaimFlow &&
+          (res.status === 409 ||
+            payload.code === 'ALREADY_CLAIMED' ||
+            payload.code === 'ENV_MANAGED')
+        ) {
+          setAuthStatus({
+            configured: payload.code === 'ENV_MANAGED',
+            claimed: true,
+          });
+          setForceLoginMode(true);
+          setConfirmPasswordInput('');
+          setAuthError(
+            payload.error ||
+              'A desk password is already set. Sign in below with that password.'
+          );
+          return;
+        }
         setAuthError(payload.error || 'Could not verify admin password.');
         return;
       }
       setPasswordInput('');
       setConfirmPasswordInput('');
+      setForceLoginMode(false);
       setAdminToken(payload.token);
-      setAuthStatus({ configured: true, claimed: true });
+      setAuthStatus({
+        configured: Boolean(authStatus?.configured),
+        claimed: true,
+      });
     } catch {
       setAuthError('Unable to reach authentication service. Please retry.');
     } finally {
@@ -494,6 +523,9 @@ export function AdminPage() {
   // Password Lock Gate
   if (!adminToken) {
     const isClaimFlow = Boolean(
+      authStatus && !authStatus.configured && !authStatus.claimed && !forceLoginMode
+    );
+    const canToggleToLogin = Boolean(
       authStatus && !authStatus.configured && !authStatus.claimed
     );
     return (
@@ -614,6 +646,30 @@ export function AdminPage() {
                     ? 'Set Password & Unlock'
                     : 'Unlock Safari Desk'}
               </button>
+
+              {canToggleToLogin ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError('');
+                    setConfirmPasswordInput('');
+                    setForceLoginMode((prev) => !prev);
+                  }}
+                  className="w-full text-center font-coast text-xs text-[#E5BE73]/85 hover:text-[#FFFCF5] transition-colors pt-1 cursor-pointer"
+                >
+                  {isClaimFlow
+                    ? 'Already set a password? Sign in instead'
+                    : 'Need to complete first-run setup?'}
+                </button>
+              ) : null}
+
+              {authStatus && !authStatus.configured && authStatus.claimed ? (
+                <p className="font-coast text-[11px] text-[#F4EFE5]/58 leading-relaxed text-center pt-1">
+                  For a permanent password across serverless restarts, add{' '}
+                  <span className="font-mono text-[#E5BE73]">ADMIN_PASSWORD</span>{' '}
+                  in Vercel Environment Variables and redeploy.
+                </p>
+              ) : null}
             </form>
           )}
         </div>

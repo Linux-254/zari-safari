@@ -94,7 +94,9 @@ async function startServer() {
     const result = claimInitialAdminPassword(password);
     if (!result.ok) {
       recordFailedAttempt(clientKey);
-      res.status(400).json({ error: result.error });
+      const statusCode =
+        result.code === 'ALREADY_CLAIMED' || result.code === 'ENV_MANAGED' ? 409 : 400;
+      res.status(statusCode).json({ error: result.error, code: result.code });
       return;
     }
 
