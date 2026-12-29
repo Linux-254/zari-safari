@@ -1,0 +1,875 @@
+{
+  "entities": {
+    "Tour": {
+      "title": "Tour",
+      "description": "A safari, trek, coastal, or cultural journey offered by Zane Malik Safaris.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Experience or service category (e.g., Wildlife Safari, Yacht Parties & Charters, Private Events)."
+        },
+        "offeringTag": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "groupSize": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "rating": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "reviewCount": {
+          "type": "number"
+        },
+        "difficulty": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "price": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "priceUnit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "pricingNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "narrative": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500
+        },
+        "bestSeason": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": [
+            "mara-hero",
+            "mara-lion",
+            "serengeti",
+            "kilimanjaro",
+            "mombasa-dhow",
+            "samburu-elephants",
+            "amboseli",
+            "ngorongoro",
+            "diani-aerial",
+            "tsavo-red",
+            "zanzibar",
+            "cape-peninsula",
+            "topo-cape",
+            "topo-coast",
+            "topo-peak",
+            "topo-savanna"
+          ]
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to 8 concise journey highlights."
+        },
+        "included": {
+          "type": "array",
+          "description": "Up to 12 included items."
+        },
+        "excluded": {
+          "type": "array",
+          "description": "Up to 12 excluded items."
+        },
+        "itinerary": {
+          "type": "array",
+          "description": "Up to 14 route chapters/stops as short strings."
+        },
+        "moodKey": {
+          "type": "string",
+          "enum": [
+            "wildlife",
+            "coast",
+            "mountain",
+            "rhythm"
+          ]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "category",
+        "location",
+        "country",
+        "duration",
+        "groupSize",
+        "rating",
+        "summary",
+        "narrative",
+        "imageKey",
+        "moodKey",
+        "featured",
+        "published",
+        "sortOrder",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Destination": {
+      "title": "Destination",
+      "description": "A mapped destination across Kenya, Tanzania, and East Africa.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "Kenya Savanna",
+            "Tanzania",
+            "High Peaks",
+            "Coast & Islands"
+          ]
+        },
+        "coordinates": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "terrain": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bestTiming": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "fieldNote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": [
+            "mara-hero",
+            "mara-lion",
+            "serengeti",
+            "kilimanjaro",
+            "mombasa-dhow",
+            "samburu-elephants",
+            "amboseli",
+            "ngorongoro",
+            "diani-aerial",
+            "tsavo-red",
+            "zanzibar",
+            "cape-peninsula",
+            "topo-cape",
+            "topo-coast",
+            "topo-peak",
+            "topo-savanna"
+          ]
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "featuredInRail": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "country",
+        "region",
+        "summary",
+        "imageKey",
+        "featuredInRail",
+        "published",
+        "sortOrder",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "An editorial field journal dispatch about places, seasons, and routes.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "kicker": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "readTime": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "body": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 4000
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": [
+            "mara-hero",
+            "mara-lion",
+            "serengeti",
+            "kilimanjaro",
+            "mombasa-dhow",
+            "samburu-elephants",
+            "amboseli",
+            "ngorongoro",
+            "diani-aerial",
+            "tsavo-red",
+            "zanzibar",
+            "cape-peninsula",
+            "topo-cape",
+            "topo-coast",
+            "topo-peak",
+            "topo-savanna"
+          ]
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "excerpt",
+        "body",
+        "imageKey",
+        "published",
+        "sortOrder",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "A traveler planning request submitted from the quote page or planning dialog. Contains PII and is readable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "interest": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "timing": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "groupSize": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "dialog",
+            "quote-page",
+            "tour-detail"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "contacted",
+            "quoted",
+            "archived"
+          ]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "interest",
+        "timing",
+        "source",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable editorial settings and contact info for Zane Malik Safaris.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "heroContext": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "heroSubline": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "locationText": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "businessHours": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tiktokUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "responsePromise": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "customCategories": {
+          "type": "array",
+          "description": "Up to 20 custom experience/service categories configured by admins."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "brandName",
+        "heroHeadline",
+        "whatsappNumber",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin"
+          ]
+        }
+      },
+      "required": [
+        "email",
+        "role"
+      ]
+    },
+    "ScrapbookItem": {
+      "title": "ScrapbookItem",
+      "description": "An analog film-roll / scrapbook snapshot capturing authentic guest and guide experience moments.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "frameCode": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "categoryTag": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "tilt": {
+          "type": "string",
+          "enum": [
+            "left-lg",
+            "left-sm",
+            "right-sm",
+            "right-lg"
+          ]
+        },
+        "frameRatio": {
+          "type": "string",
+          "enum": [
+            "portrait",
+            "square",
+            "landscape"
+          ]
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": [
+            "mara-hero",
+            "mara-lion",
+            "serengeti",
+            "kilimanjaro",
+            "mombasa-dhow",
+            "samburu-elephants",
+            "amboseli",
+            "ngorongoro",
+            "diani-aerial",
+            "tsavo-red",
+            "zanzibar",
+            "cape-peninsula",
+            "topo-cape",
+            "topo-coast",
+            "topo-peak",
+            "topo-savanna"
+          ]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "caption",
+        "location",
+        "tilt",
+        "imageKey",
+        "published",
+        "sortOrder",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized team member role assignment keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "manager",
+            "photographer",
+            "guide",
+            "concierge"
+          ]
+        },
+        "inviteId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "active",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Email invitation created by an Operations Manager so non-technical team members can unlock their role desk on first Google sign-in.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "manager",
+            "photographer",
+            "guide",
+            "concierge"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "invitedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "role",
+        "active",
+        "invitedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoleRequest": {
+      "title": "RoleRequest",
+      "description": "Self-service role request submitted from the Open Safari Desk by a signed-in Google user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "requestedRole": {
+          "type": "string",
+          "enum": [
+            "manager",
+            "photographer",
+            "guide",
+            "concierge"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "declined"
+          ]
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "requestedRole",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/tours/{tourId}": {
+      "schema": { "$ref": "#/entities/Tour" },
+      "description": "Publicly readable safari, trek, coastal, and cultural journeys managed by concierges, managers, and cover photos by photographers."
+    },
+    "/destinations/{destinationId}": {
+      "schema": { "$ref": "#/entities/Destination" },
+      "description": "Publicly readable mapped destinations managed by guides, managers, and cover photos by photographers."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Publicly readable editorial field journal dispatches managed by guides, managers, and cover photos by photographers."
+    },
+    "/scrapbook/{itemId}": {
+      "schema": { "$ref": "#/entities/ScrapbookItem" },
+      "description": "Publicly readable analog film-roll scrapbook experience snapshots managed by photographers and managers."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "PII-isolated traveler planning requests. Public create with strict schema; read/update/delete concierge and manager only."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable site configuration document (primary ID: site) managed by verified managers."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Legacy manager marker documents checked by security rules."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Role-based Safari Desk team member records keyed by Firebase Auth UID."
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Email-based role invitations created by managers and claimed automatically by invited team members."
+    },
+    "/roleRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/RoleRequest" },
+      "description": "Open Safari Desk access requests keyed by requester Firebase Auth UID."
+    }
+  }
+}

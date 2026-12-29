@@ -1,0 +1,6 @@
+{
+  "name": "Zane Malik Safaris",
+  "description": "Cinematic editorial safari travel guide and route planner for Kenya and East Africa with wildlife safaris, mountain treks, coastal journeys, and an authenticated admin CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

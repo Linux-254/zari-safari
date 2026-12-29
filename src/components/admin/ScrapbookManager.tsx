@@ -1,0 +1,796 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
+import {
+  removeScrapbookItem,
+  saveScrapbookItem,
+  slugify,
+} from '../../lib/cmsService';
+import { IMAGE_KEY_OPTIONS } from '../../lib/media';
+import {
+  DEFAULT_TOUR_CATEGORIES,
+  ImageKey,
+  ScrapbookFrameRatio,
+  ScrapbookItem,
+  ScrapbookTilt,
+  SUGGESTED_SERVICE_CATEGORIES,
+} from '../../lib/types';
+import { VisualPlate } from '../VisualPlate';
+
+interface ScrapbookManagerProps {
+  items: ScrapbookItem[];
+  customCategories?: string[];
+  adminUid: string;
+  showcaseMode?: boolean;
+  onShowcaseChange?: (next: ScrapbookItem[]) => void;
+  onChanged: () => Promise<void>;
+  onStatus: (msg: string) => void;
+}
+
+const TILT_OPTIONS: {
+  value: ScrapbookTilt;
+  label: string;
+  shortLabel: string;
+  previewClass: string;
+}[] = [
+  { value: 'left-lg', label: 'Tilted Left', shortLabel: 'Left 3°', previewClass: '-rotate-[3.2deg]' },
+  { value: 'left-sm', label: 'Gentle Left', shortLabel: 'Left 1.5°', previewClass: '-rotate-[1.6deg]' },
+  { value: 'right-sm', label: 'Gentle Right', shortLabel: 'Right 1.5°', previewClass: 'rotate-[1.8deg]' },
+  { value: 'right-lg', label: 'Tilted Right', shortLabel: 'Right 3°', previewClass: 'rotate-[3.4deg]' },
+];
+
+const RATIO_OPTIONS: { value: ScrapbookFrameRatio; label: string }[] = [
+  { value: 'portrait', label: 'Tall (4:5)' },
+  { value: 'square', label: 'Square (1:1)' },
+  { value: 'landscape', label: 'Wide (5:4)' },
+];
+
+const EMPTY_SHOT: Omit<ScrapbookItem, 'id' | 'createdAt' | 'updatedAt'> = {
+  slug: '',
+  caption: '',
+  location: '',
+  frameCode: '',
+  categoryTag: 'Wildlife Safari',
+  tilt: 'left-sm',
+  frameRatio: 'portrait',
+  imageKey: 'mara-lion',
+  imageUrl: '',
+  published: true,
+  sortOrder: 10,
+};
+
+export function ScrapbookManager({
+  items,
+  customCategories = [],
+  adminUid,
+  showcaseMode = false,
+  onShowcaseChange,
+  onChanged,
+  onStatus,
+}: ScrapbookManagerProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_SHOT);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tagFilter, setTagFilter] = useState('All');
+
+  const tagOptions = useMemo(() => {
+    const merged = [
+      ...DEFAULT_TOUR_CATEGORIES,
+      ...customCategories,
+      ...SUGGESTED_SERVICE_CATEGORIES,
+      ...items.map((i) => i.categoryTag ?? '').filter(Boolean),
+    ];
+    return Array.from(new Set(merged));
+  }, [customCategories, items]);
+
+  const filterTags = useMemo(() => {
+    const present = Array.from(
+      new Set(items.map((i) => i.categoryTag ?? '').filter(Boolean))
+    );
+    return ['All', ...present];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (tagFilter !== 'All' && item.categoryTag !== tagFilter) return false;
+      if (!q) return true;
+      return (
+        item.location.toLowerCase().includes(q) ||
+        item.caption.toLowerCase().includes(q) ||
+        (item.categoryTag ?? '').toLowerCase().includes(q) ||
+        (item.frameCode ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [items, searchQuery, tagFilter]);
+
+  const startCreate = () => {
+    setEditingId(null);
+    const nextIdx = items.length + 1;
+    const defaultTilts: ScrapbookTilt[] = [
+      'left-lg',
+      'right-sm',
+      'left-sm',
+      'right-lg',
+    ];
+    setForm({
+      ...EMPTY_SHOT,
+      frameCode: `35MM · #${String(nextIdx).padStart(2, '0')}`,
+      tilt: defaultTilts[nextIdx % defaultTilts.length],
+      sortOrder: nextIdx,
+    });
+    setError('');
+    setFormOpen(true);
+  };
+
+  const startEdit = (shot: ScrapbookItem) => {
+    setEditingId(shot.id);
+    setForm({
+      slug: shot.slug,
+      caption: shot.caption,
+      location: shot.location,
+      frameCode: shot.frameCode ?? '',
+      categoryTag: shot.categoryTag ?? '',
+      tilt: shot.tilt,
+      frameRatio: shot.frameRatio ?? 'portrait',
+      imageKey: shot.imageKey,
+      imageUrl: shot.imageUrl ?? '',
+      published: shot.published,
+      sortOrder: shot.sortOrder,
+    });
+    setError('');
+    setFormOpen(true);
+  };
+
+  const handleDuplicate = (shot: ScrapbookItem) => {
+    setEditingId(null);
+    const nextIdx = items.length + 1;
+    setForm({
+      slug: slugify(`${shot.slug}-copy-${Date.now().toString().slice(-3)}`),
+      caption: shot.caption,
+      location: shot.location,
+      frameCode: `35MM · #${String(nextIdx).padStart(2, '0')}`,
+      categoryTag: shot.categoryTag ?? '',
+      tilt: shot.tilt === 'left-lg' ? 'right-sm' : 'left-lg',
+      frameRatio: shot.frameRatio ?? 'portrait',
+      imageKey: shot.imageKey,
+      imageUrl: shot.imageUrl ?? '',
+      published: false,
+      sortOrder: nextIdx,
+    });
+    setError('');
+    setFormOpen(true);
+    onStatus(`Duplicated "${shot.location}" photo as a hidden draft.`);
+  };
+
+  const handleQuickToggle = async (shot: ScrapbookItem) => {
+    setBusyId(shot.id);
+    setError('');
+    try {
+      const nextPublished = !shot.published;
+      if (showcaseMode && onShowcaseChange) {
+        onShowcaseChange(
+          items.map((item) =>
+            item.id === shot.id ? { ...item, published: nextPublished } : item
+          )
+        );
+        onStatus(
+          `Preview: "${shot.location}" photo is now ${nextPublished ? 'Live' : 'Hidden'}.`
+        );
+        return;
+      }
+
+      await saveScrapbookItem(
+        { ...shot, published: nextPublished },
+        shot.id,
+        adminUid
+      );
+      await onChanged();
+      onStatus(
+        `"${shot.location}" photo is now ${nextPublished ? 'Live' : 'Hidden'}.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update photo.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReorder = async (shot: ScrapbookItem, delta: -1 | 1) => {
+    setBusyId(shot.id);
+    setError('');
+    try {
+      const nextOrder = Math.max(0, Math.min(999, (shot.sortOrder ?? 0) + delta));
+      if (showcaseMode && onShowcaseChange) {
+        const next = items
+          .map((item) =>
+            item.id === shot.id ? { ...item, sortOrder: nextOrder } : item
+          )
+          .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+        onShowcaseChange(next);
+        onStatus(`Preview: Moved "${shot.location}" photo to position #${nextOrder}.`);
+        return;
+      }
+
+      await saveScrapbookItem({ ...shot, sortOrder: nextOrder }, shot.id, adminUid);
+      await onChanged();
+      onStatus(`Moved "${shot.location}" photo to position #${nextOrder}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reorder photo.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (form.location.trim().length < 2 || form.caption.trim().length < 2) {
+      setError('Please add where the photo was taken and a short caption.');
+      return;
+    }
+    const cleanUrl = (form.imageUrl ?? '').trim();
+    if (cleanUrl && !/^https:\/\/[^\s]+$/i.test(cleanUrl)) {
+      setError('Photo web link must start with https:// and contain no spaces.');
+      return;
+    }
+
+    if (showcaseMode && onShowcaseChange) {
+      const slug = slugify(form.slug || form.caption) || `roll-${Date.now()}`;
+      const id = editingId || slug;
+      const nextShot: ScrapbookItem = {
+        ...form,
+        id,
+        slug,
+        imageUrl: cleanUrl || undefined,
+      };
+      const exists = items.some((item) => item.id === id);
+      const nextList = exists
+        ? items.map((item) => (item.id === id ? nextShot : item))
+        : [...items, nextShot];
+      onShowcaseChange(
+        nextList.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
+      );
+      setFormOpen(false);
+      onStatus(
+        editingId
+          ? 'Preview: Photo print updated locally.'
+          : 'Preview: New photo pinned to Client Scrapbook.'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await saveScrapbookItem(
+        { ...form, imageUrl: cleanUrl || undefined },
+        editingId || undefined,
+        adminUid
+      );
+      await onChanged();
+      setFormOpen(false);
+      onStatus(
+        editingId ? 'Photo print updated.' : 'New photo pinned to the Client Scrapbook.'
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to save photo print.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (shot: ScrapbookItem) => {
+    setError('');
+    setBusyId(shot.id);
+    try {
+      if (showcaseMode && onShowcaseChange) {
+        onShowcaseChange(items.filter((item) => item.id !== shot.id));
+        setConfirmDeleteId(null);
+        onStatus(`Removed "${shot.location}" from showcase preview.`);
+        return;
+      }
+
+      await removeScrapbookItem(shot.id);
+      setConfirmDeleteId(null);
+      await onChanged();
+      onStatus(`Removed "${shot.location}" from the scrapbook.`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to delete photo.'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const previewTilt =
+    TILT_OPTIONS.find((t) => t.value === form.tilt)?.previewClass ??
+    '-rotate-[1.6deg]';
+  const previewRatio =
+    form.frameRatio === 'landscape'
+      ? 'aspect-[5/4]'
+      : form.frameRatio === 'square'
+        ? 'aspect-square'
+        : 'aspect-[4/5]';
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl sm:text-3xl text-[#122117]">
+            Photo Studio · Client Scrapbook
+          </h2>
+          <p className="text-sm text-[#1B2E1F]/75">
+            Pin real guest moments and expedition prints. Choose any trip
+            chapter and preview your tilted Polaroid frame before publishing.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startCreate}
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors shrink-0 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          Post New Photo
+        </button>
+      </div>
+
+      {/* Search & chapter filter */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-4 h-4 text-[#1B2E1F]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search place, story caption..."
+            className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#F4EFE5]/60 border border-[#1B2E1F]/15 text-sm"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          {filterTags.map((tag) => {
+            const active = tagFilter === tag;
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setTagFilter(tag)}
+                className={`min-h-[34px] px-3 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
+                    : 'bg-[#F4EFE5]/60 text-[#122117] border-[#1B2E1F]/15 hover:border-[#B8613B]'
+                }`}
+              >
+                {tag}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {error ? (
+        <p className="text-sm text-[#8a3a1d] bg-[#B8613B]/10 border border-[#B8613B]/30 rounded-xl px-4 py-3">
+          {error}
+        </p>
+      ) : null}
+
+      {formOpen ? (
+        <form
+          onSubmit={handleSubmit}
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm"
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-[#1B2E1F]/10">
+            <h3 className="font-display text-xl text-[#122117]">
+              {editingId ? 'Edit Scrapbook Print' : 'Pin a New Scrapbook Print'}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              aria-label="Close photo editor"
+              className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Where was it taken? *</span>
+                  <input
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={form.location}
+                    onChange={(e) => setForm({ ...form, location: e.target.value })}
+                    placeholder="e.g. Maasai Mara, Kenya"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20"
+                  />
+                </label>
+
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Experience Chapter</span>
+                  <input
+                    type="text"
+                    list="scrapbook-category-options"
+                    maxLength={60}
+                    value={form.categoryTag ?? ''}
+                    onChange={(e) =>
+                      setForm({ ...form, categoryTag: e.target.value })
+                    }
+                    placeholder="e.g. Wildlife Safari or Yacht Parties"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20"
+                  />
+                  <datalist id="scrapbook-category-options">
+                    {tagOptions.map((opt) => (
+                      <option key={opt} value={opt} />
+                    ))}
+                  </datalist>
+                </label>
+              </div>
+
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">Photo Story / Guest Memory *</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={160}
+                  value={form.caption}
+                  onChange={(e) => setForm({ ...form, caption: e.target.value })}
+                  placeholder="Golden hour cheetah tracks before breakfast by the Mara River."
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20"
+                />
+              </label>
+
+              {/* Non-tech visual tilt & crop buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 text-sm">
+                  <span className="font-medium block">Print Tilt</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {TILT_OPTIONS.map((t) => {
+                      const active = form.tilt === t.value;
+                      return (
+                        <button
+                          key={t.value}
+                          type="button"
+                          onClick={() => setForm({ ...form, tilt: t.value })}
+                          className={`min-h-[38px] px-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
+                              : 'bg-[#F4EFE5]/60 text-[#122117] border-[#1B2E1F]/15 hover:border-[#B8613B]'
+                          }`}
+                        >
+                          {t.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-sm">
+                  <span className="font-medium block">Frame Shape</span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {RATIO_OPTIONS.map((r) => {
+                      const active = (form.frameRatio ?? 'portrait') === r.value;
+                      return (
+                        <button
+                          key={r.value}
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, frameRatio: r.value })
+                          }
+                          className={`min-h-[38px] px-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
+                              : 'bg-[#F4EFE5]/60 text-[#122117] border-[#1B2E1F]/15 hover:border-[#B8613B]'
+                          }`}
+                        >
+                          {r.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Paste Your Own HTTPS Photo Link */}
+              <div className="space-y-1.5 text-sm bg-[#F4EFE5]/55 rounded-2xl p-3.5 border border-[#1B2E1F]/10">
+                <label className="block space-y-1">
+                  <span className="font-medium">
+                    Paste Your Photo Web Link (optional https:// link)
+                  </span>
+                  <input
+                    type="url"
+                    maxLength={500}
+                    value={form.imageUrl ?? ''}
+                    onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                    placeholder="https://images.unsplash.com/... or Google Photos / CDN link"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
+                  />
+                </label>
+                <p className="text-[11px] text-[#1B2E1F]/65">
+                  Leave empty to use one of the expedition photographs below.
+                </p>
+              </div>
+
+              {/* Visual Clickable Photo Thumbnail Picker */}
+              <div className="space-y-1.5 text-sm">
+                <span className="font-medium block">
+                  House Photo Library (tap a photo)
+                </span>
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-[190px] overflow-y-auto p-1">
+                  {IMAGE_KEY_OPTIONS.map((opt) => {
+                    const active = form.imageKey === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          setForm({ ...form, imageKey: opt.value as ImageKey })
+                        }
+                        className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                          active
+                            ? 'border-[#B8613B] ring-2 ring-[#B8613B]/35'
+                            : 'border-transparent hover:border-[#1B2E1F]/35'
+                        }`}
+                      >
+                        <VisualPlate
+                          imageKey={opt.value}
+                          title={opt.label}
+                          className="w-full h-full"
+                        />
+                        {active ? (
+                          <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#B8613B] text-[#FFFCF5] inline-flex items-center justify-center">
+                            <Check className="w-3 h-3" />
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium">Film Corner Stamp</span>
+                  <input
+                    type="text"
+                    maxLength={30}
+                    value={form.frameCode ?? ''}
+                    onChange={(e) =>
+                      setForm({ ...form, frameCode: e.target.value })
+                    }
+                    placeholder="35MM · #07"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20 font-mono text-xs"
+                  />
+                </label>
+
+                <label className="inline-flex items-center gap-2.5 text-sm cursor-pointer sm:pt-5">
+                  <input
+                    type="checkbox"
+                    checked={form.published}
+                    onChange={(e) =>
+                      setForm({ ...form, published: e.target.checked })
+                    }
+                    className="w-4 h-4 accent-[#1B2E1F]"
+                  />
+                  <span>Show live in Client Scrapbook</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Live tilted Polaroid preview */}
+            <div className="lg:col-span-4 bg-[#EAE3D5] rounded-2xl p-6 flex flex-col items-center justify-center border border-[#1B2E1F]/12">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#1B2E1F]/60 mb-4">
+                Live Print Preview
+              </p>
+              <div
+                className={`relative w-48 bg-[#FFFCF5] p-2.5 pb-4 shadow-[0_14px_28px_-10px_rgba(18,33,23,0.28)] border border-[#122117]/10 transition-transform ${previewTilt}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3.5 bg-[#E3C98B]/80 border border-[#122117]/10"
+                />
+                <div
+                  className={`relative w-full ${previewRatio} overflow-hidden bg-[#122117]`}
+                >
+                  <VisualPlate
+                    imageKey={form.imageKey}
+                    imageUrl={form.imageUrl}
+                    title={form.location || 'Preview'}
+                    className="w-full h-full"
+                  />
+                  <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] px-1.5 py-0.5 bg-[#0B140E]/70 text-[#F4EFE5]">
+                    {form.frameCode || '35MM'}
+                  </span>
+                </div>
+                <div className="pt-2 space-y-0.5">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#B8613B] truncate">
+                    {form.location || 'Location'}
+                  </p>
+                  <p className="font-display text-sm leading-snug text-[#122117] line-clamp-2">
+                    {form.caption || 'Write a short roll-camera memory here...'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2 border-t border-[#1B2E1F]/10">
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[44px] px-6 py-2 rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save Photo Print'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              className="min-h-[44px] px-5 py-2 rounded-xl border border-[#1B2E1F]/20 text-sm cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {/* Compact Scrapbook Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredItems.length === 0 ? (
+          <p className="sm:col-span-2 lg:col-span-3 text-sm text-[#1B2E1F]/65 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-8 text-center">
+            No scrapbook photos found yet. Tap &ldquo;Post New Photo&rdquo; above
+            to add your first shot.
+          </p>
+        ) : (
+          filteredItems.map((shot) => {
+            const busy = busyId === shot.id;
+            const confirming = confirmDeleteId === shot.id;
+            return (
+              <article
+                key={shot.id}
+                className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-4 flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start gap-3.5">
+                  <div className="w-20 h-24 rounded-xl overflow-hidden shrink-0 bg-[#122117] border border-[#1B2E1F]/12">
+                    <VisualPlate
+                      imageKey={shot.imageKey}
+                      imageUrl={shot.imageUrl}
+                      title={shot.location}
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] text-[#B8613B] truncate">
+                        {shot.frameCode || `#${shot.sortOrder}`} ·{' '}
+                        {shot.categoryTag || 'General'}
+                      </span>
+                      <span
+                        className={`font-mono text-[10px] px-2 py-0.5 rounded-full ${
+                          shot.published
+                            ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                            : 'bg-[#1B2E1F]/10 text-[#122117]'
+                        }`}
+                      >
+                        {shot.published ? 'Live' : 'Hidden'}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-lg text-[#122117] truncate">
+                      {shot.location}
+                    </h3>
+                    <p className="text-xs text-[#1B2E1F]/78 line-clamp-2">
+                      {shot.caption}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#1B2E1F]/10">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleReorder(shot, -1)}
+                      aria-label={`Move ${shot.location} earlier`}
+                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/15 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer disabled:opacity-40"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleReorder(shot, 1)}
+                      aria-label={`Move ${shot.location} later`}
+                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/15 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer disabled:opacity-40"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleQuickToggle(shot)}
+                      aria-label={shot.published ? 'Hide print' : 'Publish print'}
+                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/15 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer disabled:opacity-40"
+                    >
+                      {shot.published ? (
+                        <Eye className="w-3.5 h-3.5 text-[#1B2E1F]" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5 text-[#1B2E1F]/50" />
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicate(shot)}
+                      aria-label={`Duplicate ${shot.location}`}
+                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startEdit(shot)}
+                      aria-label={`Edit ${shot.location}`}
+                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    {confirming ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDelete(shot)}
+                          className="h-9 px-2.5 rounded-lg bg-[#8a3a1d] text-[#FFFCF5] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="h-9 px-2 rounded-lg border border-[#1B2E1F]/20 text-[11px] cursor-pointer"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(shot.id)}
+                        aria-label={`Delete ${shot.location}`}
+                        className="w-9 h-9 rounded-lg border border-[#B8613B]/35 text-[#8a3a1d] inline-flex items-center justify-center hover:bg-[#B8613B]/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

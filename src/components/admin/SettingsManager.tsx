@@ -1,0 +1,318 @@
+import { Plus, X } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import { saveSiteSettings } from '../../lib/cmsService';
+import {
+  DEFAULT_TOUR_CATEGORIES,
+  SiteSettings,
+  SUGGESTED_SERVICE_CATEGORIES,
+} from '../../lib/types';
+
+interface SettingsManagerProps {
+  settings: SiteSettings;
+  adminUid: string;
+  showcaseMode?: boolean;
+  onShowcaseChange?: (next: SiteSettings) => void;
+  onChanged: () => Promise<void>;
+  onStatus: (msg: string) => void;
+}
+
+export function SettingsManager({
+  settings,
+  adminUid,
+  showcaseMode = false,
+  onShowcaseChange,
+  onChanged,
+  onStatus,
+}: SettingsManagerProps) {
+  const [form, setForm] = useState<SiteSettings>(settings);
+  const [newCategory, setNewCategory] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
+
+  const customCategories = form.customCategories ?? [];
+
+  const addCategory = (raw: string) => {
+    const cleaned = raw.trim().slice(0, 60);
+    if (cleaned.length < 2) return;
+    const exists = [...DEFAULT_TOUR_CATEGORIES, ...customCategories].some(
+      (c) => c.toLowerCase() === cleaned.toLowerCase()
+    );
+    if (exists) {
+      setNewCategory('');
+      return;
+    }
+    setForm({
+      ...form,
+      customCategories: [...customCategories, cleaned].slice(0, 20),
+    });
+    setNewCategory('');
+  };
+
+  const removeCategory = (cat: string) => {
+    setForm({
+      ...form,
+      customCategories: customCategories.filter((c) => c !== cat),
+    });
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (showcaseMode && onShowcaseChange) {
+      onShowcaseChange(form);
+      onStatus('Preview: Site settings and service categories updated locally.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await saveSiteSettings(form, adminUid);
+      await onChanged();
+      onStatus('Site settings and service categories saved.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to update site settings.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-xl p-6 sm:p-8 space-y-6 max-w-4xl"
+    >
+      <div>
+        <h2 className="font-display text-2xl sm:text-3xl text-[#122117]">
+          Site Settings &amp; Service Lines
+        </h2>
+        <p className="text-sm text-[#1B2E1F]/75 mt-1">
+          Update the homepage hero copy, contact details, and configure custom
+          offering categories (such as Yacht Parties, Private Events, or
+          Corporate Retreats).
+        </p>
+      </div>
+
+      {error ? (
+        <p className="text-sm text-[#8a3a1d] bg-[#B8613B]/10 border border-[#B8613B]/30 px-4 py-3">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Brand name</span>
+          <input
+            type="text"
+            required
+            maxLength={80}
+            value={form.brandName}
+            onChange={(e) => setForm({ ...form, brandName: e.target.value })}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">WhatsApp number</span>
+          <input
+            type="text"
+            required
+            maxLength={24}
+            value={form.whatsappNumber}
+            onChange={(e) =>
+              setForm({ ...form, whatsappNumber: e.target.value })
+            }
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Email</span>
+          <input
+            type="email"
+            maxLength={120}
+            value={form.email ?? ''}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Office address</span>
+          <input
+            type="text"
+            maxLength={160}
+            value={form.locationText ?? ''}
+            onChange={(e) => setForm({ ...form, locationText: e.target.value })}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Business hours</span>
+          <input
+            type="text"
+            maxLength={120}
+            value={form.businessHours ?? ''}
+            onChange={(e) => setForm({ ...form, businessHours: e.target.value })}
+            placeholder="Monday – Saturday | 8:00 AM – 6:00 PM (EAT)"
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">TikTok URL</span>
+          <input
+            type="url"
+            maxLength={240}
+            value={form.tiktokUrl ?? ''}
+            onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
+            placeholder="https://www.tiktok.com/@..."
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+      </div>
+
+      {/* Extensible Service Categories Manager */}
+      <div className="pt-5 border-t border-[#1B2E1F]/12 space-y-4">
+        <div>
+          <h3 className="font-display text-xl text-[#122117]">
+            Custom Service Categories
+          </h3>
+          <p className="text-xs text-[#1B2E1F]/70 mt-0.5">
+            Core categories ({DEFAULT_TOUR_CATEGORIES.join(', ')}) are always
+            available. Add extra offerings below so they show in the editor and
+            on the public Journeys page filters once listings exist.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            maxLength={60}
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addCategory(newCategory);
+              }
+            }}
+            placeholder="e.g. Yacht Parties & Charters"
+            className="flex-1 min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => addCategory(newCategory)}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-lg border border-[#1B2E1F] bg-[#FFFCF5] text-sm font-semibold hover:bg-[#1B2E1F] hover:text-[#FFFCF5] transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Add category
+          </button>
+        </div>
+
+        {customCategories.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {customCategories.map((cat) => (
+              <span
+                key={cat}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1B2E1F] text-[#FFFCF5] text-xs font-medium"
+              >
+                {cat}
+                <button
+                  type="button"
+                  onClick={() => removeCategory(cat)}
+                  aria-label={`Remove ${cat}`}
+                  className="hover:text-[#C9A35A] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-[#1B2E1F]/60">
+            No custom categories added yet.
+          </p>
+        )}
+
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] text-[#1B2E1F]/60">
+            Quick-add suggestions:
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {SUGGESTED_SERVICE_CATEGORIES.filter(
+              (s) => !customCategories.includes(s)
+            ).map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => addCategory(suggestion)}
+                className="px-3 py-1.5 rounded-lg border border-[#1B2E1F]/20 bg-[#F4EFE5]/60 text-xs text-[#122117] hover:border-[#B8613B] cursor-pointer"
+              >
+                + {suggestion}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-5 border-t border-[#1B2E1F]/12 space-y-4">
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Hero headline</span>
+          <input
+            type="text"
+            required
+            maxLength={120}
+            value={form.heroHeadline}
+            onChange={(e) => setForm({ ...form, heroHeadline: e.target.value })}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Hero location context</span>
+          <input
+            type="text"
+            maxLength={120}
+            value={form.heroContext ?? ''}
+            onChange={(e) => setForm({ ...form, heroContext: e.target.value })}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Hero subline</span>
+          <textarea
+            rows={2}
+            maxLength={320}
+            value={form.heroSubline ?? ''}
+            onChange={(e) => setForm({ ...form, heroSubline: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Response-time promise</span>
+          <input
+            type="text"
+            maxLength={180}
+            value={form.responsePromise ?? ''}
+            onChange={(e) =>
+              setForm({ ...form, responsePromise: e.target.value })
+            }
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+          />
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        disabled={saving}
+        className="min-h-[46px] px-6 py-2.5 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+      >
+        {saving ? 'Saving...' : 'Save site settings'}
+      </button>
+    </form>
+  );
+}

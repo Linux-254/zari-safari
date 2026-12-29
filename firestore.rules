@@ -1,0 +1,564 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'ngatiabrian78@gmail.com';
+    }
+
+    function hasStaffDoc() {
+      return isVerifiedEmail() && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    function getStaff() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
+    }
+
+    function isActiveStaffWithRole(roles) {
+      return hasStaffDoc() && getStaff().active == true && getStaff().role in roles;
+    }
+
+    function isManager() {
+      return isBootstrapAdmin()
+        || (isVerifiedEmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+        || isActiveStaffWithRole(['manager']);
+    }
+
+    function isPhotographerOrManager() {
+      return isManager() || isActiveStaffWithRole(['photographer']);
+    }
+
+    function isGuideOrManager() {
+      return isManager() || isActiveStaffWithRole(['guide']);
+    }
+
+    function isConciergeOrManager() {
+      return isManager() || isActiveStaffWithRole(['concierge']);
+    }
+
+    function isAnyStaff() {
+      return isManager() || isActiveStaffWithRole(['photographer', 'guide', 'concierge']);
+    }
+
+    function isValidRole(role) {
+      return role is string && role in ['manager', 'photographer', 'guide', 'concierge'];
+    }
+
+    function isValidImageKey(key) {
+      return key is string && key in [
+        'mara-hero',
+        'mara-lion',
+        'serengeti',
+        'kilimanjaro',
+        'mombasa-dhow',
+        'samburu-elephants',
+        'amboseli',
+        'ngorongoro',
+        'diani-aerial',
+        'tsavo-red',
+        'zanzibar',
+        'cape-peninsula',
+        'topo-cape',
+        'topo-coast',
+        'topo-peak',
+        'topo-savanna'
+      ];
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalHttpsUrl(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= maxLen &&
+        (data[field].size() == 0 || data[field].matches('^https://[^\\s]+$'))
+      );
+    }
+
+    function isValidStringList(data, field, maxItems) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxItems &&
+        (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    // Validation Blueprint: Tour
+    function isValidTour(data) {
+      return data.keys().hasAll([
+        'slug', 'name', 'category', 'location', 'country', 'duration',
+        'groupSize', 'rating', 'summary', 'narrative', 'imageKey',
+        'moodKey', 'featured', 'published', 'sortOrder',
+        'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'name', 'category', 'offeringTag', 'location', 'country', 'duration',
+        'groupSize', 'rating', 'reviewCount', 'difficulty', 'price', 'priceUnit', 'pricingNote',
+        'summary', 'narrative', 'bestSeason', 'imageKey', 'coverImageUrl', 'highlights',
+        'included', 'excluded', 'itinerary', 'moodKey', 'featured',
+        'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+      isOptionalBoundedString(data, 'offeringTag', 40) &&
+      data.location is string && data.location.size() >= 2 && data.location.size() <= 100 &&
+      data.country is string && data.country.size() >= 2 && data.country.size() <= 60 &&
+      data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 40 &&
+      data.groupSize is string && data.groupSize.size() >= 2 && data.groupSize.size() <= 40 &&
+      data.rating is string && data.rating.size() >= 1 && data.rating.size() <= 10 &&
+      (!('reviewCount' in data) || (data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000)) &&
+      isOptionalBoundedString(data, 'difficulty', 40) &&
+      isOptionalBoundedString(data, 'price', 40) &&
+      isOptionalBoundedString(data, 'priceUnit', 40) &&
+      isOptionalBoundedString(data, 'pricingNote', 200) &&
+      data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400 &&
+      data.narrative is string && data.narrative.size() >= 10 && data.narrative.size() <= 2500 &&
+      isOptionalBoundedString(data, 'bestSeason', 120) &&
+      isValidImageKey(data.imageKey) &&
+      isOptionalHttpsUrl(data, 'coverImageUrl', 500) &&
+      isValidStringList(data, 'highlights', 8) &&
+      isValidStringList(data, 'included', 12) &&
+      isValidStringList(data, 'excluded', 12) &&
+      isValidStringList(data, 'itinerary', 14) &&
+      data.moodKey is string && data.moodKey in ['wildlife', 'coast', 'mountain', 'rhythm'] &&
+      data.featured is bool &&
+      data.published is bool &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Destination
+    function isValidDestination(data) {
+      return data.keys().hasAll([
+        'slug', 'name', 'country', 'region', 'summary', 'imageKey',
+        'featuredInRail', 'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'name', 'country', 'region', 'coordinates', 'terrain',
+        'bestTiming', 'summary', 'fieldNote', 'imageKey', 'coverImageUrl',
+        'featuredInRail', 'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.country is string && data.country.size() >= 2 && data.country.size() <= 60 &&
+      data.region is string && data.region in ['Kenya Savanna', 'Tanzania', 'High Peaks', 'Coast & Islands'] &&
+      isOptionalBoundedString(data, 'coordinates', 60) &&
+      isOptionalBoundedString(data, 'terrain', 100) &&
+      isOptionalBoundedString(data, 'bestTiming', 120) &&
+      data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400 &&
+      isOptionalBoundedString(data, 'fieldNote', 1500) &&
+      isValidImageKey(data.imageKey) &&
+      isOptionalHttpsUrl(data, 'coverImageUrl', 500) &&
+      data.featuredInRail is bool &&
+      data.published is bool &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Story
+    function isValidStory(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'excerpt', 'body', 'imageKey',
+        'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'title', 'kicker', 'location', 'readTime',
+        'excerpt', 'body', 'imageKey', 'coverImageUrl', 'published', 'sortOrder',
+        'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      isOptionalBoundedString(data, 'kicker', 60) &&
+      isOptionalBoundedString(data, 'location', 80) &&
+      isOptionalBoundedString(data, 'readTime', 30) &&
+      data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 400 &&
+      data.body is string && data.body.size() >= 20 && data.body.size() <= 4000 &&
+      isValidImageKey(data.imageKey) &&
+      isOptionalHttpsUrl(data, 'coverImageUrl', 500) &&
+      data.published is bool &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ScrapbookItem
+    function isValidScrapbookItem(data) {
+      return data.keys().hasAll([
+        'slug', 'caption', 'location', 'tilt', 'imageKey',
+        'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'caption', 'location', 'frameCode', 'categoryTag',
+        'tilt', 'frameRatio', 'imageKey', 'imageUrl',
+        'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.caption is string && data.caption.size() >= 2 && data.caption.size() <= 160 &&
+      data.location is string && data.location.size() >= 2 && data.location.size() <= 80 &&
+      isOptionalBoundedString(data, 'frameCode', 30) &&
+      isOptionalBoundedString(data, 'categoryTag', 60) &&
+      data.tilt is string && data.tilt in ['left-lg', 'left-sm', 'right-sm', 'right-lg'] &&
+      (!('frameRatio' in data) || (data.frameRatio is string && data.frameRatio in ['portrait', 'square', 'landscape'])) &&
+      isValidImageKey(data.imageKey) &&
+      isOptionalHttpsUrl(data, 'imageUrl', 500) &&
+      data.published is bool &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Inquiry (PII-isolated)
+    function isValidInquiryPayload(data) {
+      return data.keys().hasAll([
+        'name', 'interest', 'timing', 'source', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'contact', 'interest', 'timing', 'groupSize',
+        'notes', 'source', 'status', 'adminNote', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      isOptionalBoundedString(data, 'contact', 140) &&
+      data.interest is string && data.interest.size() >= 2 && data.interest.size() <= 140 &&
+      data.timing is string && data.timing.size() >= 2 && data.timing.size() <= 100 &&
+      isOptionalBoundedString(data, 'groupSize', 40) &&
+      isOptionalBoundedString(data, 'notes', 1500) &&
+      data.source is string && data.source in ['dialog', 'quote-page', 'tour-detail'] &&
+      data.status is string && data.status in ['new', 'contacted', 'quoted', 'archived'] &&
+      isOptionalBoundedString(data, 'adminNote', 1000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SiteSettings
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'brandName', 'heroHeadline', 'whatsappNumber', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'brandName', 'heroHeadline', 'heroContext', 'heroSubline',
+        'whatsappNumber', 'email', 'locationText', 'businessHours', 'tiktokUrl',
+        'responsePromise', 'customCategories', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80 &&
+      data.heroHeadline is string && data.heroHeadline.size() >= 3 && data.heroHeadline.size() <= 120 &&
+      isOptionalBoundedString(data, 'heroContext', 120) &&
+      isOptionalBoundedString(data, 'heroSubline', 320) &&
+      data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 24 &&
+      isOptionalBoundedString(data, 'email', 120) &&
+      isOptionalBoundedString(data, 'locationText', 160) &&
+      isOptionalBoundedString(data, 'businessHours', 120) &&
+      isOptionalBoundedString(data, 'tiktokUrl', 240) &&
+      isOptionalBoundedString(data, 'responsePromise', 180) &&
+      isValidStringList(data, 'customCategories', 20) &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StaffMember
+    function isValidStaffMember(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'role', 'active', 'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'role', 'inviteId', 'active',
+        'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 140 &&
+      isOptionalBoundedString(data, 'displayName', 100) &&
+      isValidRole(data.role) &&
+      isOptionalBoundedString(data, 'inviteId', 128) &&
+      data.active is bool &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StaffInvite
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll([
+        'email', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'email', 'displayName', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 140 &&
+      isOptionalBoundedString(data, 'displayName', 100) &&
+      isValidRole(data.role) &&
+      data.active is bool &&
+      data.invitedBy is string && data.invitedBy == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RoleRequest
+    function isValidRoleRequest(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'requestedRole', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'requestedRole', 'note',
+        'status', 'reviewedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 140 &&
+      isOptionalBoundedString(data, 'displayName', 100) &&
+      isValidRole(data.requestedRole) &&
+      isOptionalBoundedString(data, 'note', 400) &&
+      data.status is string && data.status in ['pending', 'approved', 'declined'] &&
+      isOptionalBoundedString(data, 'reviewedBy', 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // /tours
+    match /tours/{tourId} {
+      allow get: if isValidId(tourId) && (existing().published == true || isAnyStaff());
+      allow list: if resource.data.published == true || isAnyStaff();
+      allow create: if isValidId(tourId) && isConciergeOrManager() && isValidTour(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidTour(incoming()) && isValidId(tourId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isConciergeOrManager() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'slug', 'name', 'category', 'offeringTag', 'location', 'country', 'duration',
+            'groupSize', 'rating', 'reviewCount', 'difficulty', 'price', 'priceUnit', 'pricingNote',
+            'summary', 'narrative', 'bestSeason', 'imageKey', 'coverImageUrl', 'highlights',
+            'included', 'excluded', 'itinerary', 'moodKey', 'featured',
+            'published', 'sortOrder', 'updatedBy', 'updatedAt'
+          ]))
+          ||
+          (isActiveStaffWithRole(['photographer']) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'imageKey', 'coverImageUrl', 'updatedBy', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(tourId) && isConciergeOrManager();
+    }
+
+    // /destinations
+    match /destinations/{destinationId} {
+      allow get: if isValidId(destinationId) && (existing().published == true || isAnyStaff());
+      allow list: if resource.data.published == true || isAnyStaff();
+      allow create: if isValidId(destinationId) && isGuideOrManager() && isValidDestination(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidDestination(incoming()) && isValidId(destinationId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isGuideOrManager() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'slug', 'name', 'country', 'region', 'coordinates', 'terrain',
+            'bestTiming', 'summary', 'fieldNote', 'imageKey', 'coverImageUrl',
+            'featuredInRail', 'published', 'sortOrder', 'updatedBy', 'updatedAt'
+          ]))
+          ||
+          (isActiveStaffWithRole(['photographer']) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'imageKey', 'coverImageUrl', 'updatedBy', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(destinationId) && isGuideOrManager();
+    }
+
+    // /stories
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && (existing().published == true || isAnyStaff());
+      allow list: if resource.data.published == true || isAnyStaff();
+      allow create: if isValidId(storyId) && isGuideOrManager() && isValidStory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidStory(incoming()) && isValidId(storyId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isGuideOrManager() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'slug', 'title', 'kicker', 'location', 'readTime',
+            'excerpt', 'body', 'imageKey', 'coverImageUrl', 'published', 'sortOrder',
+            'updatedBy', 'updatedAt'
+          ]))
+          ||
+          (isActiveStaffWithRole(['photographer']) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'imageKey', 'coverImageUrl', 'updatedBy', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(storyId) && isGuideOrManager();
+    }
+
+    // /scrapbook (owned by Photographers and Managers)
+    match /scrapbook/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAnyStaff());
+      allow list: if resource.data.published == true || isAnyStaff();
+      allow create: if isValidId(itemId) && isPhotographerOrManager() && isValidScrapbookItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidScrapbookItem(incoming()) && isValidId(itemId) && isPhotographerOrManager()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'caption', 'location', 'frameCode', 'categoryTag',
+          'tilt', 'frameRatio', 'imageKey', 'imageUrl',
+          'published', 'sortOrder', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isPhotographerOrManager();
+    }
+
+    // /settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isManager() && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidSiteSettings(incoming()) && isValidId(settingId) && isManager()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'heroHeadline', 'heroContext', 'heroSubline',
+          'whatsappNumber', 'email', 'locationText', 'businessHours', 'tiktokUrl',
+          'responsePromise', 'customCategories', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isManager();
+    }
+
+    // /inquiries (PII-isolated: public submit only, Concierge/Manager inbox)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isConciergeOrManager();
+      allow list: if isConciergeOrManager();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiryPayload(incoming())
+        && incoming().status == 'new'
+        && !('adminNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidInquiryPayload(incoming()) && isValidId(inquiryId) && isConciergeOrManager()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(inquiryId) && isConciergeOrManager();
+    }
+
+    // /admins (legacy admin marker; read-only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isManager() || (isVerifiedEmail() && request.auth.uid == adminId));
+      allow list: if isManager();
+      allow create, update, delete: if false;
+    }
+
+    // /staff (team members keyed by Firebase Auth UID)
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && (isManager() || (isVerifiedEmail() && request.auth.uid == staffId));
+      allow list: if isManager();
+      allow create: if isValidId(staffId) && isValidStaffMember(incoming())
+        && incoming().uid == staffId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isManager()
+          || (
+            isVerifiedEmail()
+            && staffId == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().active == true
+            && 'inviteId' in incoming()
+            && incoming().inviteId is string
+            && isValidId(incoming().inviteId)
+            && exists(/databases/$(database)/documents/staffInvites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.email == request.auth.token.email
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.role == incoming().role
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.active == true
+          )
+        );
+      allow update: if isValidId(staffId) && isManager() && isValidStaffMember(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'role', 'inviteId', 'active', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(staffId) && isManager();
+    }
+
+    // /staffInvites (email invites created by Managers, readable by matching verified user)
+    match /staffInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && (isManager() || (isVerifiedEmail() && existing().email == request.auth.token.email));
+      allow list: if isManager() || (isVerifiedEmail() && resource.data.email == request.auth.token.email);
+      allow create: if isValidId(inviteId) && isManager() && isValidStaffInvite(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteId) && isManager() && isValidStaffInvite(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'role', 'active', 'invitedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(inviteId) && isManager();
+    }
+
+    // /roleRequests (self-service access request from Open Safari Desk, doc ID == requester UID)
+    match /roleRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isManager() || (isVerifiedEmail() && requestId == request.auth.uid));
+      allow list: if isManager() || (isVerifiedEmail() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(requestId) && isVerifiedEmail() && requestId == request.auth.uid
+        && isValidRoleRequest(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().status == 'pending'
+        && !('reviewedBy' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isValidRoleRequest(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isManager() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'reviewedBy', 'requestedRole', 'updatedAt'
+          ]))
+          ||
+          (isVerifiedEmail() && requestId == request.auth.uid
+            && incoming().status == 'pending'
+            && !('reviewedBy' in incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'requestedRole', 'displayName', 'note', 'status', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(requestId) && (isManager() || (isVerifiedEmail() && requestId == request.auth.uid));
+    }
+  }
+}
