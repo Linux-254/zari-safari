@@ -15,81 +15,85 @@ interface HeroSlide {
   planTopic: string;
 }
 
-const SLIDE_DURATION_MS = 7500;
+const SLIDE_DURATION_MS = 8000;
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    id: 'safari',
+    id: 'mara-big-five',
     eyebrow: 'Maasai Mara · Rift Valley',
-    title: 'First Light Across the Open Mara',
-    text: 'Cold coffee before sunrise, canvas roofs rolled back, and lion tracks still fresh in the dew along the Talek and Mara plains.',
+    title: 'The Plains Wake Before the Sun',
+    text: 'Roll the canvas roof back at six, pass the thermos forward, and read fresh morning tracks across the dewy grass along the Mara River.',
     video: '/videos/hero-safari.mp4',
     poster: '/src/assets/images/hero_maasai_mara_1797876271312.jpg',
-    ctaLabel: 'Browse Kenya Safaris',
-    ctaTo: '/tours',
-    planTopic: 'Maasai Mara Wildlife Safari',
+    ctaLabel: 'Explore Maasai Mara',
+    ctaTo: '/tours/maasai-mara-big-five-safari',
+    planTopic: 'Maasai Mara Big Five Safari',
   },
   {
-    id: 'mombasa-yacht',
-    eyebrow: 'Diani & Mombasa · Indian Ocean',
-    title: 'Private Catamarans Beyond the Reef',
-    text: 'Cast off from Mombasa Old Harbour or Diani’s south channel for private yacht afternoons, sandbar stops, and slow sails home at dusk.',
+    id: 'mombasa-sail',
+    eyebrow: 'Mombasa & Tudor Creek · Kenya Coast',
+    title: 'Open Water & Evening Trade Winds',
+    text: 'Slip past coral headlands under tight white sail as Mombasa cools toward dusk, live Swahili melody drifting back over the wake.',
+    video: '/videos/hero-yacht.mp4',
     poster: '/src/assets/images/hero_mombasa_yacht_1798560381895.jpg',
-    ctaLabel: 'Explore Coast & Yachts',
-    ctaTo: '/tours?category=Beach%20%26%20Coast',
-    planTopic: 'Private Yacht Charter (Mombasa / Diani)',
+    ctaLabel: 'See Mombasa Cruise',
+    ctaTo: '/tours/mombasa-sunset-dhow-cruise',
+    planTopic: 'Mombasa Sunset Dhow Cruise',
   },
   {
-    id: 'amboseli',
-    eyebrow: 'Amboseli Basin · Kenya',
-    title: 'Where Tuskers Cross Below Snow',
-    text: 'Spring-fed marshes mirror Kilimanjaro’s peak while elephant families move single file from acacia groves out onto the open flats.',
+    id: 'serengeti-ngorongoro',
+    eyebrow: 'Serengeti & Ngorongoro · Tanzania',
+    title: 'Lions Beneath the Caldera Wall',
+    text: 'Six unhurried days tracing Seronera kopjes and descent switchbacks into a quiet volcanic bowl where prides shelter against the rim.',
+    video: '/videos/hero-lions.mp4',
+    poster: '/src/assets/images/hero_ngorongoro_caldera_1798560382098.jpg',
+    ctaLabel: 'View Tanzania Route',
+    ctaTo: '/tours/serengeti-ngorongoro-crater-explorer',
+    planTopic: 'Serengeti & Ngorongoro Crater Explorer',
+  },
+  {
+    id: 'amboseli-tsavo',
+    eyebrow: 'Amboseli & Tsavo · Southern Kenya',
+    title: 'Red-Earth Herds at an Unhurried Pace',
+    text: 'Built for curious kids and gentle days: short drives among dusty elephant families in Tsavo, marshland crossings under snow, and pool afternoons.',
+    video: '/videos/hero-elephants.mp4',
     poster: '/src/assets/images/hero_amboseli_dusk_1798560382384.jpg',
-    ctaLabel: 'See Amboseli Routes',
-    ctaTo: '/destinations/amboseli',
-    planTopic: 'Amboseli Elephant Safari',
+    ctaLabel: 'Explore Family Safari',
+    ctaTo: '/tours/family-safari-amboseli-tsavo',
+    planTopic: 'Family Safari: Amboseli & Tsavo',
   },
   {
     id: 'kilimanjaro',
-    eyebrow: 'Kilimanjaro · Machame & Lemosho',
-    title: 'Slow Rhythm Above the Cloudline',
-    text: 'Seven days through mossy forest, volcanic ridges, and clear alpine starlight before morning breaks across the crater rim.',
+    eyebrow: 'Mount Kilimanjaro · Machame Route',
+    title: 'Seven Days Toward Thin Air & Gold',
+    text: 'Cloud forest gives way to heather ridges, volcanic scree, and quiet starlight before the horizon burns bright below your boots.',
     video: '/videos/hero-kilimanjaro.mp4',
     poster: '/src/assets/images/tour_kilimanjaro_dawn_1797876273075.jpg',
-    ctaLabel: 'View Mountain Treks',
-    ctaTo: '/tours?category=Mountain%20%26%20Trekking',
-    planTopic: 'Mount Kilimanjaro Trek',
+    ctaLabel: 'See Machame Trek',
+    ctaTo: '/tours/kilimanjaro-machame-route-trek',
+    planTopic: 'Kilimanjaro Machame Route Trek',
   },
   {
-    id: 'ngorongoro',
-    eyebrow: 'Ngorongoro · Northern Tanzania',
-    title: 'Morning Mist Over the Caldera Floor',
-    text: 'Drop off the cedar-shaded rim as low clouds clear over soda lakes, black rhino country, and sunlit short-grass plains.',
-    poster: '/src/assets/images/hero_ngorongoro_caldera_1798560382098.jpg',
-    ctaLabel: 'Explore Tanzania Atlas',
-    ctaTo: '/destinations?region=Tanzania',
-    planTopic: 'Serengeti & Ngorongoro Circuit',
+    id: 'diani-wasini',
+    eyebrow: 'Diani & Wasini Channel · South Coast',
+    title: 'Dolphins in the Morning Reef Tide',
+    text: 'Leave the mainland early for glassy turquoise channels, wild dolphins riding the bow wave, coral garden swims, and grilled Swahili catch.',
+    video: '/videos/hero-wasini.mp4',
+    poster: '/src/assets/images/bg_diani_ocean_aerial_1797879406845.jpg',
+    ctaLabel: 'View Wasini Excursion',
+    ctaTo: '/tours/diani-day-tour-wasini',
+    planTopic: 'Diani Day Tour — Wasini Island',
   },
   {
     id: 'zanzibar',
     eyebrow: 'Zanzibar · Spice Archipelago',
-    title: 'Carved Doors, Salt Air, Timber Sails',
-    text: 'Trade bush dust for coral-stone lanes in Stone Town, fragrant spice farms, and wooden dhows drifting along the turquoise shelf.',
+    title: 'Lanterns Over a Quiet Dhow Harbour',
+    text: 'Trade red savanna dust for coral-stone lanes in Stone Town, warm clove estates inland, and timber hulls settling into the amber tide.',
     video: '/videos/hero-zanzibar.mp4',
     poster: '/src/assets/images/bg_zanzibar_stonetown_1797879407566.jpg',
-    ctaLabel: 'Explore Island Stays',
-    ctaTo: '/destinations?region=Coast%20%26%20Islands',
-    planTopic: 'Zanzibar Coast & Spice Escape',
-  },
-  {
-    id: 'samburu',
-    eyebrow: "Samburu · Ewaso Ng'iro",
-    title: 'Red Earth & Quieter Northern Trails',
-    text: 'Doum palms curve along sandy riverbeds where reticulated giraffe, Grevy’s zebra, and Samburu herders share unhurried country.',
-    poster: '/src/assets/images/hero_samburu_river_1798560382447.jpg',
-    ctaLabel: 'Discover Northern Kenya',
-    ctaTo: '/destinations/samburu',
-    planTopic: 'Samburu Northern Kenya Safari',
+    ctaLabel: 'Explore Zanzibar Escape',
+    ctaTo: '/tours/zanzibar-beach-spice-island-escape',
+    planTopic: 'Zanzibar Beach & Spice Island Escape',
   },
 ];
 
@@ -139,43 +143,29 @@ export function Hero() {
 
   return (
     <section
-      aria-label="East Africa destinations and experiences slideshow"
+      aria-label="East Africa tours video slideshow"
       className="relative min-h-[64svh] sm:min-h-[85svh] flex items-end overflow-hidden bg-[#0B140E]"
     >
-      {/* Crossfading HTML5 MP4 video & editorial photography layers */}
+      {/* Crossfading HTML5 MP4 video layers matched to actual tours */}
       <div aria-hidden="true" className="absolute inset-0">
         {HERO_SLIDES.map((slide, idx) => {
           const isCurrent = idx === activeIndex;
-          if (slide.video) {
-            return (
-              <video
-                key={slide.id}
-                ref={(el) => {
-                  videoRefs.current[idx] = el;
-                }}
-                src={slide.video}
-                poster={slide.poster}
-                muted
-                loop
-                playsInline
-                autoPlay={isCurrent && isPlaying}
-                preload={idx === 0 || isCurrent ? 'auto' : 'none'}
-                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out ${
-                  isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0'
-                }`}
-              />
-            );
-          }
-
+          const isNext = idx === (activeIndex + 1) % HERO_SLIDES.length;
           return (
-            <img
+            <video
               key={slide.id}
-              src={slide.poster}
-              alt=""
-              loading={idx <= 1 ? 'eager' : 'lazy'}
-              referrerPolicy="no-referrer"
+              ref={(el) => {
+                videoRefs.current[idx] = el;
+              }}
+              src={slide.video}
+              poster={slide.poster}
+              muted
+              loop
+              playsInline
+              autoPlay={isCurrent && isPlaying}
+              preload={idx === 0 || isCurrent ? 'auto' : isNext ? 'metadata' : 'none'}
               className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out ${
-                isCurrent ? 'opacity-100 z-10 animate-ken-burns-slow' : 'opacity-0 z-0'
+                isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0'
               }`}
             />
           );
