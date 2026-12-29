@@ -24,6 +24,7 @@ import {
   Tour,
 } from '../../lib/types';
 import { VisualPlate } from '../VisualPlate';
+import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface ToursManagerProps {
   tours: Tour[];
@@ -87,6 +88,7 @@ export function ToursManager({
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft' | 'featured'>('all');
 
   const allCategoryOptions = useMemo(() => {
     const merged = [
@@ -106,6 +108,9 @@ export function ToursManager({
     const q = searchQuery.trim().toLowerCase();
     return tours.filter((t) => {
       if (categoryFilter !== 'All' && t.category !== categoryFilter) return false;
+      if (statusFilter === 'live' && !t.published) return false;
+      if (statusFilter === 'draft' && t.published) return false;
+      if (statusFilter === 'featured' && !t.featured) return false;
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -114,7 +119,18 @@ export function ToursManager({
         (t.offeringTag ?? '').toLowerCase().includes(q)
       );
     });
-  }, [tours, searchQuery, categoryFilter]);
+  }, [tours, searchQuery, categoryFilter, statusFilter]);
+
+  const pagination = usePagination(filteredTours, 6);
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || categoryFilter !== 'All' || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('All');
+    setStatusFilter('all');
+    pagination.setPage(1);
+  };
 
   const startCreate = (preset?: Partial<typeof EMPTY_TOUR>) => {
     setEditingId(null);
@@ -359,8 +375,8 @@ export function ToursManager({
       setFormOpen(false);
       onStatus(
         editingId
-          ? 'Preview updated locally (sign in with Google to publish live).'
-          : 'New offering added to showcase preview (sign in with Google to publish live).'
+          ? 'Preview updated for this session.'
+          : 'New offering added to session preview.'
       );
       return;
     }
@@ -429,18 +445,18 @@ export function ToursManager({
                 moodKey: 'coast',
               })
             }
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 border border-[#1B2E1F]/25 bg-[#FFFCF5] text-[#122117] text-xs font-semibold hover:border-[#B8613B] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg border border-[#1B2E1F]/22 bg-[#FFFCF5] text-[#122117] text-xs font-semibold hover:border-[#1B2E1F]/45 hover:bg-[#EAE3D5]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            New Yacht Party / Event
+            <Plus className="w-3.5 h-3.5 text-[#B8613B]" />
+            New Yacht Party
           </button>
           <button
             type="button"
             onClick={() => startCreate()}
-            className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Add Journey / Service
+            Add Journey
           </button>
         </div>
       </div>
@@ -853,8 +869,8 @@ export function ToursManager({
       ) : null}
 
       {/* Search & filter bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="relative flex-1 sm:max-w-sm">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
+        <div className="relative flex-1 lg:max-w-sm">
           <Search
             aria-hidden="true"
             className="w-4 h-4 text-[#1B2E1F]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -862,17 +878,23 @@ export function ToursManager({
           <input
             type="search"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              pagination.setPage(1);
+            }}
             placeholder="Search journeys, yacht charters, locations..."
             aria-label="Search offerings"
-            className="w-full min-h-[42px] pl-9 pr-3 rounded-lg bg-[#FFFCF5] border border-[#1B2E1F]/20 text-sm"
+            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
           />
         </div>
         <select
           aria-label="Filter by category"
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="min-h-[42px] px-3 rounded-lg bg-[#FFFCF5] border border-[#1B2E1F]/20 text-sm"
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            pagination.setPage(1);
+          }}
+          className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
         >
           {filterTabs.map((cat) => (
             <option key={cat} value={cat}>
@@ -880,311 +902,182 @@ export function ToursManager({
             </option>
           ))}
         </select>
-        <span className="font-mono text-xs text-[#1B2E1F]/65 tabular-nums sm:ml-auto">
-          Showing {filteredTours.length} of {tours.length}
+        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg overflow-x-auto route-rail-scroll">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'live', label: 'Live' },
+              { id: 'draft', label: 'Draft' },
+              { id: 'featured', label: 'Featured' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(opt.id);
+                pagination.setPage(1);
+              }}
+              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                statusFilter === opt.id
+                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+        <span className="font-mono text-[11px] text-[#1B2E1F]/65 tabular-nums lg:ml-auto whitespace-nowrap">
+          {filteredTours.length} of {tours.length}
         </span>
       </div>
 
-      {/* Mobile compact cards */}
-      <div className="md:hidden space-y-3">
-        {filteredTours.length === 0 ? (
-          <div className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-6 text-center text-sm text-[#1B2E1F]/65">
-            {tours.length === 0
-              ? 'No journeys or services in Firestore yet.'
-              : 'No items match your search or filter.'}
+      {/* Journeys & Services Background-Image Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {pagination.pageItems.length === 0 ? (
+          <div className="sm:col-span-2 lg:col-span-3 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-xl p-8 text-center space-y-3">
+            <p className="text-sm text-[#1B2E1F]/65">
+              {tours.length === 0
+                ? 'No journeys or services added yet. Add your first offering above.'
+                : 'No items match your search or filter.'}
+            </p>
+            {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
           </div>
         ) : (
-          filteredTours.map((tour) => {
+          pagination.pageItems.map((tour) => {
             const isBusy = busyId === tour.id;
             const confirming = confirmDeleteId === tour.id;
             return (
               <article
                 key={tour.id}
-                className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-4 space-y-3"
+                className="group relative rounded-2xl overflow-hidden min-h-[296px] flex flex-col justify-between bg-[#0B140E] border border-[#1B2E1F]/20 shadow-[0_14px_30px_rgba(11,20,14,0.18)]"
               >
-                <div className="flex items-start gap-3">
-                  <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-[#1B2E1F]/12">
-                    <VisualPlate
-                      imageKey={tour.imageKey}
-                      imageUrl={tour.coverImageUrl}
-                      className="w-full h-full"
-                    />
+                <VisualPlate
+                  imageKey={tour.imageKey}
+                  imageUrl={tour.coverImageUrl}
+                  title={tour.name}
+                  className="absolute inset-0 w-full h-full"
+                  imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/72 via-[#0B140E]/38 to-[#0B140E]/95"
+                />
+
+                <div className="relative z-10 p-4 flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <span className="inline-block font-mono text-[10px] px-2 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[#DFB567] truncate max-w-[180px]">
+                      {tour.offeringTag || tour.category}
+                    </span>
                   </div>
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-script text-sm text-[#9A4E2E] truncate leading-none">
-                        {tour.offeringTag || tour.category}
-                      </span>
-                      <span
-                        className={`font-mono text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                          tour.published
-                            ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                            : 'bg-[#F4EFE5] text-[#122117]'
-                        }`}
-                      >
-                        {tour.published ? 'Live' : 'Draft'}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-base text-[#122117] leading-snug line-clamp-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[#F4EFE5]/80 tabular-nums">
+                      #{tour.sortOrder}
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] px-2 py-0.5 rounded ${
+                        tour.published
+                          ? 'bg-[#C9A35A] text-[#0B140E] font-semibold'
+                          : 'bg-black/60 text-[#F4EFE5]/85 backdrop-blur-sm'
+                      }`}
+                    >
+                      {tour.published ? 'Live' : 'Draft'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative z-10 p-4 pt-10 space-y-3">
+                  <div className="space-y-1">
+                    <p className="font-mono text-[10px] text-[#DFB567]/90 truncate">
+                      {tour.location}
+                    </p>
+                    <h3 className="font-display text-xl text-[#FFFCF5] leading-snug line-clamp-2 drop-shadow-sm">
                       {tour.name}
                     </h3>
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-sans text-[11px] text-[#1B2E1F]/72 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-sans text-[11px] text-[#F4EFE5]/82 tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#9A4E2E]" aria-hidden="true" />
+                        <Clock className="w-3 h-3 text-[#DFB567]" aria-hidden="true" />
                         {tour.duration}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="w-3 h-3 text-[#9A4E2E]" aria-hidden="true" />
+                        <Users className="w-3 h-3 text-[#DFB567]" aria-hidden="true" />
                         {tour.groupSize}
                       </span>
                     </div>
-                    <p className="font-price text-sm font-semibold text-[#122117]">
+                    <p className="font-price text-base font-semibold text-[#FFFCF5] pt-0.5">
                       {tour.price
                         ? `${tour.price}${tour.priceUnit ? ` / ${tour.priceUnit}` : ''}`
                         : 'Custom quote'}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1B2E1F]/10">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleQuickToggle(tour, 'published')}
-                      className="min-h-[38px] px-3 rounded-lg border border-[#1B2E1F]/20 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      {tour.published ? (
-                        <Eye className="w-3.5 h-3.5" />
-                      ) : (
-                        <EyeOff className="w-3.5 h-3.5" />
-                      )}
-                      {tour.published ? 'Live' : 'Draft'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleQuickToggle(tour, 'featured')}
-                      aria-label={tour.featured ? 'Unfeature' : 'Feature'}
-                      className={`w-[38px] h-[38px] inline-flex items-center justify-center rounded-lg border cursor-pointer ${
-                        tour.featured
-                          ? 'bg-[#C9A35A] text-[#122117] border-[#C9A35A]'
-                          : 'border-[#1B2E1F]/15 text-[#1B2E1F]/50'
-                      }`}
-                    >
-                      <Star className="w-3.5 h-3.5" fill={tour.featured ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(tour)}
-                      aria-label={`Duplicate ${tour.name}`}
-                      className="w-[38px] h-[38px] rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => startEdit(tour)}
-                      aria-label={`Edit ${tour.name}`}
-                      className="w-[38px] h-[38px] rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    {confirming ? (
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleDelete(tour)}
-                          className="min-h-[38px] px-2.5 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-xs font-semibold cursor-pointer"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[38px] px-2 rounded-lg border border-[#1B2E1F]/20 text-xs cursor-pointer"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/16">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(tour.id)}
-                        aria-label={`Delete ${tour.name}`}
-                        className="w-[38px] h-[38px] rounded-lg border border-[#B8613B]/35 text-[#8a3a1d] inline-flex items-center justify-center cursor-pointer"
+                        disabled={isBusy}
+                        onClick={() => void handleReorder(tour, -1)}
+                        aria-label={`Move ${tour.name} earlier`}
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] hover:bg-black/70 disabled:opacity-40 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <ArrowUp className="w-3.5 h-3.5" />
                       </button>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })
-        )}
-      </div>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleReorder(tour, 1)}
+                        aria-label={`Move ${tour.name} later`}
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] hover:bg-black/70 disabled:opacity-40 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleQuickToggle(tour, 'published')}
+                        title={tour.published ? 'Click to unpublish' : 'Click to publish'}
+                        aria-label={tour.published ? `Unpublish ${tour.name}` : `Publish ${tour.name}`}
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] hover:bg-black/70 disabled:opacity-40 cursor-pointer"
+                      >
+                        {tour.published ? (
+                          <Eye className="w-3.5 h-3.5 text-[#DFB567]" />
+                        ) : (
+                          <EyeOff className="w-3.5 h-3.5 text-[#F4EFE5]/65" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleQuickToggle(tour, 'featured')}
+                        title={tour.featured ? 'Remove from homepage stack' : 'Feature on homepage stack'}
+                        aria-label={tour.featured ? `Unfeature ${tour.name}` : `Feature ${tour.name}`}
+                        className={`w-8 h-8 inline-flex items-center justify-center rounded-lg border cursor-pointer ${
+                          tour.featured
+                            ? 'bg-[#C9A35A] text-[#0B140E] border-[#C9A35A]'
+                            : 'bg-black/45 backdrop-blur-sm text-[#FFFCF5]/75 border-white/18 hover:border-[#C9A35A]'
+                        }`}
+                      >
+                        <Star className="w-3.5 h-3.5" fill={tour.featured ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
 
-      {/* Desktop table view */}
-      <div className="hidden md:block overflow-x-auto bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl">
-        <table className="w-full text-left text-sm border-collapse min-w-[780px]">
-          <thead>
-            <tr className="border-b border-[#1B2E1F]/12 font-mono text-xs text-[#1B2E1F]/70 bg-[#F4EFE5]/45">
-              <th className="py-3 px-4 font-medium">Offering</th>
-              <th className="py-3 px-4 font-medium">Category</th>
-              <th className="py-3 px-4 font-medium">Duration / Size</th>
-              <th className="py-3 px-4 font-medium">Rate</th>
-              <th className="py-3 px-4 font-medium">Order / Status</th>
-              <th className="py-3 px-4 font-medium text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#1B2E1F]/10">
-            {filteredTours.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-10 px-4 text-center text-[#1B2E1F]/65">
-                  {tours.length === 0
-                    ? 'No journeys or services in Firestore yet. Seed live site data from Overview or add your first offering.'
-                    : 'No items match your search or filter.'}
-                </td>
-              </tr>
-            ) : (
-              filteredTours.map((tour) => {
-                const isBusy = busyId === tour.id;
-                const confirming = confirmDeleteId === tour.id;
-                return (
-                  <tr key={tour.id} className="hover:bg-[#F4EFE5]/40">
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-10 rounded-md overflow-hidden shrink-0 border border-[#1B2E1F]/15">
-                          <VisualPlate
-                            imageKey={tour.imageKey}
-                            imageUrl={tour.coverImageUrl}
-                            className="w-full h-full"
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium text-[#122117] truncate max-w-[230px]">
-                            {tour.name}
-                          </p>
-                          <p className="font-mono text-[11px] text-[#1B2E1F]/65 truncate max-w-[230px]">
-                            {tour.location}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-[#1B2E1F]/80">
-                      <p className="font-medium">{tour.category}</p>
-                      {tour.offeringTag ? (
-                        <p className="font-script text-[13px] text-[#9A4E2E] leading-tight">
-                          {tour.offeringTag}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="py-3.5 px-4 font-sans text-xs tabular-nums text-[#1B2E1F]/85">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-[#9A4E2E]" aria-hidden="true" />
-                          {tour.duration}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-[#1B2E1F]/70">
-                          <Users className="w-3.5 h-3.5 text-[#1B2E1F]/55" aria-hidden="true" />
-                          {tour.groupSize}
-                          {tour.difficulty ? ` · ${tour.difficulty}` : ''}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-price text-sm font-semibold text-[#122117]">
-                      {tour.price ? (
-                        <span>
-                          {tour.price}
-                          {tour.priceUnit ? (
-                            <span className="font-sans text-[11px] font-normal text-[#1B2E1F]/65">
-                              {` / ${tour.priceUnit}`}
-                            </span>
-                          ) : null}
-                        </span>
-                      ) : (
-                        <span className="font-price italic font-medium text-[#1B2E1F]/65">
-                          Custom quote
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[11px] tabular-nums w-6 text-[#1B2E1F]/60">
-                          #{tour.sortOrder}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleReorder(tour, -1)}
-                          aria-label={`Move ${tour.name} earlier`}
-                          className="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1B2E1F]/15 hover:bg-[#F4EFE5] disabled:opacity-40 cursor-pointer"
-                        >
-                          <ArrowUp className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleReorder(tour, 1)}
-                          aria-label={`Move ${tour.name} later`}
-                          className="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1B2E1F]/15 hover:bg-[#F4EFE5] disabled:opacity-40 cursor-pointer"
-                        >
-                          <ArrowDown className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleQuickToggle(tour, 'published')}
-                          title={tour.published ? 'Click to unpublish' : 'Click to publish'}
-                          className={`ml-1 inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer ${
-                            tour.published
-                              ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
-                              : 'bg-[#F4EFE5] text-[#1B2E1F]/70 border-[#1B2E1F]/25'
-                          }`}
-                        >
-                          {tour.published ? (
-                            <Eye className="w-3 h-3" />
-                          ) : (
-                            <EyeOff className="w-3 h-3" />
-                          )}
-                          {tour.published ? 'Live' : 'Draft'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleQuickToggle(tour, 'featured')}
-                          title={tour.featured ? 'Remove from homepage stack' : 'Feature on homepage stack'}
-                          aria-label={tour.featured ? `Unfeature ${tour.name}` : `Feature ${tour.name}`}
-                          className={`w-7 h-7 inline-flex items-center justify-center rounded border cursor-pointer ${
-                            tour.featured
-                              ? 'bg-[#C9A35A] text-[#122117] border-[#C9A35A]'
-                              : 'bg-transparent text-[#1B2E1F]/45 border-[#1B2E1F]/15 hover:border-[#C9A35A]'
-                          }`}
-                        >
-                          <Star className="w-3.5 h-3.5" fill={tour.featured ? 'currentColor' : 'none'} />
-                        </button>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <div className="flex items-center gap-1.5">
                       {confirming ? (
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleDelete(tour)}
-                            className="min-h-[34px] px-2.5 rounded bg-[#B8613B] text-[#FFFCF5] text-xs font-semibold cursor-pointer"
+                            className="h-8 px-2.5 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-[11px] font-semibold cursor-pointer"
                           >
                             Confirm
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[34px] px-2 rounded border border-[#1B2E1F]/20 text-xs cursor-pointer"
+                            className="h-8 px-2 rounded-lg bg-black/55 border border-white/20 text-[#FFFCF5] text-[11px] cursor-pointer"
                           >
                             No
                           </button>
@@ -1196,7 +1089,7 @@ export function ToursManager({
                             onClick={() => handleDuplicate(tour)}
                             aria-label={`Duplicate ${tour.name}`}
                             title="Duplicate as draft"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] mr-1 cursor-pointer"
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] hover:bg-black/70 cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -1205,7 +1098,7 @@ export function ToursManager({
                             onClick={() => startEdit(tour)}
                             aria-label={`Edit ${tour.name}`}
                             title="Edit"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] mr-1 cursor-pointer"
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-[#FFFCF5]/92 text-[#0B140E] hover:bg-[#C9A35A] transition-colors cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -1214,20 +1107,29 @@ export function ToursManager({
                             onClick={() => setConfirmDeleteId(tour.id)}
                             aria-label={`Delete ${tour.name}`}
                             title="Delete"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#B8613B]/35 text-[#8a3a1d] hover:bg-[#B8613B]/10 cursor-pointer"
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-[#B8613B]/78 backdrop-blur-sm border border-[#ffb8a0]/35 text-[#FFFCF5] hover:bg-[#B8613B] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </>
                       )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
       </div>
+
+      <AdminPagination
+        totalItems={pagination.totalItems}
+        currentPage={pagination.page}
+        pageSize={pagination.pageSize}
+        itemLabel="journeys"
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </div>
   );
 }

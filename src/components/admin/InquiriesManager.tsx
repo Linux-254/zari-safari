@@ -1,7 +1,8 @@
-import { ArrowUpRight, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowUpRight, Search, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { removeInquiryAdmin, updateInquiryAdmin } from '../../lib/cmsService';
 import { Inquiry, InquiryStatus } from '../../lib/types';
+import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface InquiriesManagerProps {
   inquiries: Inquiry[];
@@ -29,10 +30,36 @@ export function InquiriesManager({
   );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | InquiryStatus>('all');
+
+  const filteredInquiries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return inquiries.filter((inq) => {
+      if (statusFilter !== 'all' && inq.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        inq.name.toLowerCase().includes(q) ||
+        inq.interest.toLowerCase().includes(q) ||
+        (inq.email ?? '').toLowerCase().includes(q) ||
+        (inq.phone ?? '').toLowerCase().includes(q) ||
+        (inq.tripType ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [inquiries, searchQuery, statusFilter]);
+
+  const pagination = usePagination(filteredInquiries, 5);
+  const hasActiveFilters = searchQuery.trim().length > 0 || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    pagination.setPage(1);
+  };
 
   const handleSave = async (inq: Inquiry) => {
     if (showcaseMode) {
-      onStatus('Sign in with Google staff access to update live inquiries.');
+      onStatus('Connect your database backend to update live inquiries.');
       return;
     }
     setError('');
@@ -54,7 +81,7 @@ export function InquiriesManager({
 
   const handleDelete = async (inq: Inquiry) => {
     if (showcaseMode) {
-      onStatus('Sign in with Google staff access to manage live inquiries.');
+      onStatus('Connect your database backend to manage live inquiries.');
       return;
     }
     setError('');
@@ -100,15 +127,72 @@ export function InquiriesManager({
         </p>
       ) : null}
 
-      {inquiries.length === 0 ? (
-        <div className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-8 text-sm text-[#1B2E1F]/70">
-          {showcaseMode
-            ? 'Traveler phone numbers and custom trip inquiries remain private during Showcase Preview. Sign in with an authorized Google staff account to view incoming requests and reply directly on WhatsApp.'
-            : 'No traveler inquiries have been submitted yet. New requests from the Quote page, Journey pages, and WhatsApp planning dialog will appear here automatically.'}
+      {/* Search & status filter bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
+        <div className="relative flex-1 lg:max-w-sm">
+          <Search
+            aria-hidden="true"
+            className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              pagination.setPage(1);
+            }}
+            placeholder="Search traveler, phone, email, route..."
+            aria-label="Search inquiries"
+            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
+          />
+        </div>
+        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg overflow-x-auto route-rail-scroll">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'new', label: 'New' },
+              { id: 'contacted', label: 'Contacted' },
+              { id: 'quoted', label: 'Quoted' },
+              { id: 'archived', label: 'Archived' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(opt.id);
+                pagination.setPage(1);
+              }}
+              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                statusFilter === opt.id
+                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+        <span className="font-mono text-[11px] text-[#1B2E1F]/65 tabular-nums lg:ml-auto whitespace-nowrap">
+          {filteredInquiries.length} of {inquiries.length}
+        </span>
+      </div>
+
+      {pagination.pageItems.length === 0 ? (
+        <div className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-8 text-center space-y-3 text-sm text-[#1B2E1F]/70">
+          <p>
+            {inquiries.length === 0
+              ? showcaseMode
+                ? 'Traveler phone numbers and custom trip inquiries remain protected in preview mode. Connect your backend database (e.g. Supabase) to view live incoming requests and reply directly on WhatsApp.'
+                : 'No traveler inquiries have been submitted yet. New requests from the Quote page, Journey pages, and planning dialog will appear here automatically.'
+              : 'No inquiries match your search or status filter.'}
+          </p>
+          {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
         </div>
       ) : (
         <div className="space-y-4">
-          {inquiries.map((inq) => {
+          {pagination.pageItems.map((inq) => {
             const currentStatus = statusDraft[inq.id] ?? inq.status;
             const currentNote = notesDraft[inq.id] ?? inq.adminNote ?? '';
             const phoneDigits = (inq.phone || inq.contact || '').replace(/[^\d]/g, '');
@@ -122,7 +206,7 @@ export function InquiriesManager({
             return (
               <article
                 key={inq.id}
-                className="bg-[#FFFCF5] border border-[#1B2E1F]/15 p-6 space-y-4"
+                className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-5 sm:p-6 space-y-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1B2E1F]/10 pb-4">
                   <div className="space-y-1">
@@ -227,7 +311,7 @@ export function InquiriesManager({
                       type="button"
                       disabled={busyId === inq.id}
                       onClick={() => handleSave(inq)}
-                      className="flex-1 min-h-[42px] px-4 bg-[#1B2E1F] text-[#FFFCF5] text-xs font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+                      className="flex-1 min-h-[42px] px-4 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-xs font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
                     >
                       Save
                     </button>
@@ -236,7 +320,7 @@ export function InquiriesManager({
                       disabled={busyId === inq.id}
                       onClick={() => handleDelete(inq)}
                       aria-label={`Delete inquiry from ${inq.name}`}
-                      className="inline-flex items-center justify-center w-[42px] h-[42px] border border-[#B8613B]/35 text-[#8a3a1d] hover:bg-[#B8613B]/10 cursor-pointer"
+                      className="inline-flex items-center justify-center w-[42px] h-[42px] rounded-lg border border-[#B8613B]/35 text-[#8a3a1d] hover:bg-[#B8613B]/10 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -247,6 +331,16 @@ export function InquiriesManager({
           })}
         </div>
       )}
+
+      <AdminPagination
+        totalItems={pagination.totalItems}
+        currentPage={pagination.page}
+        pageSize={pagination.pageSize}
+        pageSizeOptions={[5, 10, 20]}
+        itemLabel="inquiries"
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </div>
   );
 }

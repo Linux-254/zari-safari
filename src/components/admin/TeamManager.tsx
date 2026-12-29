@@ -1,14 +1,18 @@
 import {
+  Camera,
   Check,
+  Compass,
   MailPlus,
+  MessageSquare,
   Pause,
   Play,
+  Search,
   ShieldCheck,
   Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import {
   approveRoleRequestAdmin,
   createStaffInviteAdmin,
@@ -25,6 +29,7 @@ import {
   StaffMember,
   StaffRole,
 } from '../../lib/types';
+import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface TeamManagerProps {
   staff: StaffMember[];
@@ -65,8 +70,77 @@ export function TeamManager({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [roleOverride, setRoleOverride] = useState<Record<string, StaffRole>>({});
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | StaffRole>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'paused'>('all');
 
   const pendingRequests = requests.filter((r) => r.status === 'pending');
+
+  const roleIcons: Record<StaffRole, typeof ShieldCheck> = {
+    manager: ShieldCheck,
+    photographer: Camera,
+    guide: Compass,
+    concierge: MessageSquare,
+  };
+
+  const roleCounts = useMemo(() => {
+    const counts: Record<StaffRole, { active: number; invited: number }> = {
+      manager: { active: 0, invited: 0 },
+      photographer: { active: 0, invited: 0 },
+      guide: { active: 0, invited: 0 },
+      concierge: { active: 0, invited: 0 },
+    };
+    staff.forEach((m) => {
+      if (counts[m.role]) counts[m.role].active += 1;
+    });
+    invites.forEach((i) => {
+      if (counts[i.role]) counts[i.role].invited += 1;
+    });
+    return counts;
+  }, [staff, invites]);
+
+  const filteredStaff = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return staff.filter((m) => {
+      if (roleFilter !== 'all' && m.role !== roleFilter) return false;
+      if (statusFilter === 'active' && !m.active) return false;
+      if (statusFilter === 'paused' && m.active) return false;
+      if (!q) return true;
+      return (
+        m.email.toLowerCase().includes(q) ||
+        (m.displayName ?? '').toLowerCase().includes(q) ||
+        STAFF_ROLE_META[m.role].label.toLowerCase().includes(q)
+      );
+    });
+  }, [staff, searchQuery, roleFilter, statusFilter]);
+
+  const filteredInvites = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return invites.filter((inv) => {
+      if (roleFilter !== 'all' && inv.role !== roleFilter) return false;
+      if (statusFilter === 'active' && !inv.active) return false;
+      if (statusFilter === 'paused' && inv.active) return false;
+      if (!q) return true;
+      return (
+        inv.email.toLowerCase().includes(q) ||
+        (inv.displayName ?? '').toLowerCase().includes(q) ||
+        STAFF_ROLE_META[inv.role]?.label.toLowerCase().includes(q)
+      );
+    });
+  }, [invites, searchQuery, roleFilter, statusFilter]);
+
+  const staffPagination = usePagination(filteredStaff, 6);
+  const invitePagination = usePagination(filteredInvites, 6);
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || roleFilter !== 'all' || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setRoleFilter('all');
+    setStatusFilter('all');
+    staffPagination.setPage(1);
+    invitePagination.setPage(1);
+  };
 
   const handleInviteSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -107,7 +181,7 @@ export function TeamManager({
       setDisplayName('');
       await onChanged();
       onStatus(
-        `Invited ${trimmed} as ${STAFF_ROLE_META[role].label}. When they sign in with Google on Safari Desk, their tools unlock automatically.`
+        `Invited ${trimmed} as ${STAFF_ROLE_META[role].label}. Role permissions unlock once they sign in with this email.`
       );
     } catch (err) {
       setError(
@@ -273,9 +347,64 @@ export function TeamManager({
           Safari Team &amp; Roles
         </h2>
         <p className="text-sm text-[#1B2E1F]/75">
-          Invite photographers, field guides, concierges, and managers using
-          their Gmail address—or approve incoming requests in one tap.
+          Manage role permissions across photographers, field guides, concierges,
+          and operations managers—filter the directory or invite new members by email.
         </p>
+      </div>
+
+      {/* Clickable Roles Overview Matrix */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {ROLE_OPTIONS.map((r) => {
+          const meta = STAFF_ROLE_META[r];
+          const Icon = roleIcons[r];
+          const active = roleFilter === r;
+          const counts = roleCounts[r];
+          return (
+            <button
+              key={r}
+              type="button"
+              onClick={() => {
+                setRoleFilter((prev) => (prev === r ? 'all' : r));
+                staffPagination.setPage(1);
+                invitePagination.setPage(1);
+              }}
+              className={`rounded-xl p-4 text-left border transition-all cursor-pointer space-y-2 ${
+                active
+                  ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F] shadow-sm'
+                  : 'bg-[#FFFCF5] text-[#122117] border-[#1B2E1F]/14 hover:border-[#B8613B]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`w-8 h-8 rounded-lg inline-flex items-center justify-center ${
+                    active
+                      ? 'bg-white/12 text-[#DFB567]'
+                      : 'bg-[#F4EFE5] text-[#B8613B]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    active ? 'text-[#DFB567]' : 'text-[#1B2E1F]/65'
+                  }`}
+                >
+                  {counts.active} active · {counts.invited} invited
+                </span>
+              </div>
+              <div>
+                <p className="font-display text-base leading-snug">{meta.shortLabel}</p>
+                <p
+                  className={`text-[11px] leading-relaxed mt-0.5 line-clamp-2 ${
+                    active ? 'text-[#F4EFE5]/78' : 'text-[#1B2E1F]/68'
+                  }`}
+                >
+                  {meta.permissionsSummary}
+                </p>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {error ? (
@@ -287,33 +416,31 @@ export function TeamManager({
       {/* Invite a Team Member */}
       <form
         onSubmit={handleInviteSubmit}
-        className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-5 sm:p-6 space-y-4"
+        className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-5 sm:p-6 space-y-4"
       >
         <div className="flex items-center gap-2.5">
           <MailPlus className="w-5 h-5 text-[#B8613B]" />
           <div>
             <h3 className="font-display text-lg sm:text-xl text-[#122117]">
-              Invite a team member by Google email
+              Invite a team member by email
             </h3>
             <p className="text-xs text-[#1B2E1F]/70">
-              As soon as they sign in with Google at{' '}
-              <span className="font-mono">/admin</span>, their role unlocks
-              automatically.
+              Pre-assign a role before connecting team authentication (e.g. Supabase Auth).
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <label className="space-y-1 text-xs sm:text-sm">
-            <span className="font-medium text-[#122117]">Google Email *</span>
+            <span className="font-medium text-[#122117]">Team Email *</span>
             <input
               type="email"
               required
               maxLength={140}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="photographer@gmail.com"
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-sm"
+              placeholder="photographer@company.com"
+              className="w-full min-h-[42px] px-3 rounded-lg bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-sm"
             />
           </label>
           <label className="space-y-1 text-xs sm:text-sm">
@@ -345,7 +472,7 @@ export function TeamManager({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[44px] px-5 rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[42px] px-5 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Inviting...' : 'Send Invite'}
             </button>
@@ -439,29 +566,98 @@ export function TeamManager({
         </div>
       ) : null}
 
+      {/* Directory Search & Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
+        <div className="relative flex-1 lg:max-w-sm">
+          <Search
+            aria-hidden="true"
+            className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              staffPagination.setPage(1);
+              invitePagination.setPage(1);
+            }}
+            placeholder="Search name, email, role..."
+            aria-label="Search team directory"
+            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
+          />
+        </div>
+        <select
+          aria-label="Filter by role"
+          value={roleFilter}
+          onChange={(e) => {
+            setRoleFilter(e.target.value as 'all' | StaffRole);
+            staffPagination.setPage(1);
+            invitePagination.setPage(1);
+          }}
+          className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
+        >
+          <option value="all">All roles</option>
+          {ROLE_OPTIONS.map((r) => (
+            <option key={r} value={r}>
+              {STAFF_ROLE_META[r].label}
+            </option>
+          ))}
+        </select>
+        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'active', label: 'Active' },
+              { id: 'paused', label: 'Paused' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(opt.id);
+                staffPagination.setPage(1);
+                invitePagination.setPage(1);
+              }}
+              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                statusFilter === opt.id
+                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+      </div>
+
       {/* Active Team Members + Open Invites */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#1B2E1F]" />
-            <h3 className="font-display text-xl text-[#122117]">
-              Active Team Members ({staff.length})
-            </h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <div className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#1B2E1F]" />
+              <h3 className="font-display text-xl text-[#122117]">
+                Active Team Members ({filteredStaff.length})
+              </h3>
+            </div>
           </div>
 
-          {staff.length === 0 ? (
+          {staffPagination.pageItems.length === 0 ? (
             <p className="text-sm text-[#1B2E1F]/65 py-4">
-              No additional staff members added yet. Invite your photographer,
-              field guide, or concierge above.
+              {staff.length === 0
+                ? 'No additional staff members added yet. Invite your photographer, field guide, or concierge above.'
+                : 'No team members match your current filters.'}
             </p>
           ) : (
             <div className="space-y-3">
-              {staff.map((member) => {
+              {staffPagination.pageItems.map((member) => {
                 const busy = busyId === member.id;
                 return (
                   <article
                     key={member.id}
-                    className="rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/10 p-4 space-y-3"
+                    className="rounded-lg bg-[#F4EFE5]/55 border border-[#1B2E1F]/10 p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -473,10 +669,8 @@ export function TeamManager({
                         </p>
                       </div>
                       <span
-                        className={`font-mono text-[10px] px-2.5 py-0.5 rounded-full shrink-0 ${
-                          member.active
-                            ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                            : 'bg-[#1B2E1F]/15 text-[#122117]'
+                        className={`font-mono text-[10px] shrink-0 ${
+                          member.active ? 'text-[#1B2E1F] font-semibold' : 'text-[#8a3a1d]'
                         }`}
                       >
                         {member.active ? 'Active' : 'Paused'}
@@ -509,7 +703,7 @@ export function TeamManager({
                         aria-label={
                           member.active ? 'Pause access' : 'Restore access'
                         }
-                        className="min-h-[38px] px-3 rounded-lg border border-[#1B2E1F]/20 bg-[#FFFCF5] text-xs inline-flex items-center gap-1 hover:bg-[#EAE3D5] cursor-pointer"
+                        className="min-h-[38px] px-3 rounded-lg border border-[#1B2E1F]/20 bg-[#FFFCF5] text-xs font-medium inline-flex items-center gap-1 hover:bg-[#EAE3D5] cursor-pointer"
                       >
                         {member.active ? (
                           <>
@@ -538,25 +732,35 @@ export function TeamManager({
               })}
             </div>
           )}
+
+          <AdminPagination
+            totalItems={staffPagination.totalItems}
+            currentPage={staffPagination.page}
+            pageSize={staffPagination.pageSize}
+            itemLabel="members"
+            onPageChange={staffPagination.setPage}
+            onPageSizeChange={staffPagination.setPageSize}
+          />
         </div>
 
-        <div className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-5 sm:p-6 space-y-4">
           <h3 className="font-display text-xl text-[#122117]">
-            Pending Email Invites ({invites.length})
+            Pending Email Invites ({filteredInvites.length})
           </h3>
-          {invites.length === 0 ? (
+          {invitePagination.pageItems.length === 0 ? (
             <p className="text-sm text-[#1B2E1F]/65 py-4">
-              No email invites waiting. Use the invite form above to pre-authorize
-              any team member by Gmail.
+              {invites.length === 0
+                ? 'No email invites waiting. Use the invite form above to pre-authorize any team member by email.'
+                : 'No invites match your current filters.'}
             </p>
           ) : (
             <div className="space-y-3">
-              {invites.map((inv) => {
+              {invitePagination.pageItems.map((inv) => {
                 const busy = busyId === inv.id;
                 return (
                   <article
                     key={inv.id}
-                    className="rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/10 p-4 flex items-center justify-between gap-3"
+                    className="rounded-lg bg-[#F4EFE5]/55 border border-[#1B2E1F]/10 p-4 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0 space-y-0.5">
                       <p className="font-medium text-sm text-[#122117] truncate">
@@ -573,7 +777,7 @@ export function TeamManager({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleToggleInvite(inv)}
-                        className="min-h-[36px] px-3 rounded-lg border border-[#1B2E1F]/20 bg-[#FFFCF5] text-xs hover:bg-[#EAE3D5] cursor-pointer"
+                        className="min-h-[36px] px-3 rounded-lg border border-[#1B2E1F]/20 bg-[#FFFCF5] text-xs font-medium hover:bg-[#EAE3D5] cursor-pointer"
                       >
                         {inv.active ? 'Pause' : 'Enable'}
                       </button>
@@ -592,6 +796,15 @@ export function TeamManager({
               })}
             </div>
           )}
+
+          <AdminPagination
+            totalItems={invitePagination.totalItems}
+            currentPage={invitePagination.page}
+            pageSize={invitePagination.pageSize}
+            itemLabel="invites"
+            onPageChange={invitePagination.setPage}
+            onPageSizeChange={invitePagination.setPageSize}
+          />
         </div>
       </div>
     </div>

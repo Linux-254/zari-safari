@@ -1,8 +1,10 @@
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
 import { removeStory, saveStory, slugify } from '../../lib/cmsService';
 import { IMAGE_KEY_OPTIONS } from '../../lib/media';
 import { ImageKey, Story } from '../../lib/types';
+import { VisualPlate } from '../VisualPlate';
+import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface StoriesManagerProps {
   stories: Story[];
@@ -40,6 +42,31 @@ export function StoriesManager({
   const [form, setForm] = useState(EMPTY_STORY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+
+  const filteredStories = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return stories.filter((s) => {
+      if (statusFilter === 'published' && !s.published) return false;
+      if (statusFilter === 'draft' && s.published) return false;
+      if (!q) return true;
+      return (
+        s.title.toLowerCase().includes(q) ||
+        s.excerpt.toLowerCase().includes(q) ||
+        (s.location ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [stories, searchQuery, statusFilter]);
+
+  const pagination = usePagination(filteredStories, 6);
+  const hasActiveFilters = searchQuery.trim().length > 0 || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    pagination.setPage(1);
+  };
 
   const startCreate = () => {
     setEditingId(null);
@@ -144,7 +171,7 @@ export function StoriesManager({
         <button
           type="button"
           onClick={startCreate}
-          className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New story
@@ -160,7 +187,7 @@ export function StoriesManager({
       {formOpen ? (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FFFCF5] border border-[#1B2E1F]/20 p-6 space-y-4"
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-xl p-6 space-y-4 shadow-sm"
         >
           <div className="flex items-center justify-between pb-3 border-b border-[#1B2E1F]/12">
             <h3 className="font-display text-xl text-[#122117]">
@@ -279,14 +306,14 @@ export function StoriesManager({
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] px-6 py-2 bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save story'}
             </button>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="min-h-[44px] px-5 py-2 border border-[#1B2E1F]/25 text-sm cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-lg border border-[#1B2E1F]/22 text-sm hover:bg-[#F4EFE5] cursor-pointer"
             >
               Cancel
             </button>
@@ -294,49 +321,141 @@ export function StoriesManager({
         </form>
       ) : null}
 
+      {/* Search & filter bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
+        <div className="relative flex-1 sm:max-w-sm">
+          <Search
+            aria-hidden="true"
+            className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              pagination.setPage(1);
+            }}
+            placeholder="Search title, place, excerpt..."
+            aria-label="Search stories"
+            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
+          />
+        </div>
+        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'published', label: 'Published' },
+              { id: 'draft', label: 'Draft' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(opt.id);
+                pagination.setPage(1);
+              }}
+              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                statusFilter === opt.id
+                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+        <span className="font-mono text-[11px] text-[#1B2E1F]/65 tabular-nums sm:ml-auto whitespace-nowrap">
+          {filteredStories.length} of {stories.length}
+        </span>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {stories.length === 0 ? (
-          <p className="text-sm text-[#1B2E1F]/65 bg-[#FFFCF5] border border-[#1B2E1F]/15 p-6">
-            No stories saved in Firestore yet.
-          </p>
+        {pagination.pageItems.length === 0 ? (
+          <div className="md:col-span-2 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-xl p-8 text-center space-y-3">
+            <p className="text-sm text-[#1B2E1F]/65">
+              {stories.length === 0
+                ? 'No stories added yet.'
+                : 'No stories match your search or filter.'}
+            </p>
+            {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+          </div>
         ) : (
-          stories.map((story) => (
+          pagination.pageItems.map((story) => (
             <article
               key={story.id}
-              className="bg-[#FFFCF5] border border-[#1B2E1F]/15 p-5 flex flex-col justify-between gap-4"
+              className="group relative rounded-2xl overflow-hidden min-h-[248px] flex flex-col justify-between bg-[#0B140E] border border-[#1B2E1F]/20 shadow-[0_14px_30px_rgba(11,20,14,0.18)]"
             >
-              <div className="space-y-1.5">
-                <p className="font-mono text-xs text-[#B8613B]">
+              <VisualPlate
+                imageKey={story.imageKey}
+                imageUrl={story.coverImageUrl}
+                title={story.title}
+                className="absolute inset-0 w-full h-full"
+                imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/68 via-[#0B140E]/38 to-[#0B140E]/94"
+              />
+
+              <div className="relative z-10 p-4 flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[#DFB567] truncate">
+                  {story.location || story.kicker || 'Field Journal'}
+                </span>
+                <span
+                  className={`font-mono text-[10px] px-2 py-0.5 rounded shrink-0 ${
+                    story.published
+                      ? 'bg-[#C9A35A] text-[#0B140E] font-semibold'
+                      : 'bg-black/60 text-[#F4EFE5]/85 backdrop-blur-sm'
+                  }`}
+                >
                   {story.published ? 'Published' : 'Draft'}
-                  {story.location ? ` · ${story.location}` : ''}
-                </p>
-                <h3 className="font-display text-xl text-[#122117]">
-                  {story.title}
-                </h3>
-                <p className="text-sm text-[#1B2E1F]/78">{story.excerpt}</p>
+                </span>
               </div>
-              <div className="flex items-center gap-2 pt-3 border-t border-[#1B2E1F]/10">
-                <button
-                  type="button"
-                  onClick={() => startEdit(story)}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 border border-[#1B2E1F]/20 text-xs font-medium hover:bg-[#F4EFE5] cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(story)}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 border border-[#B8613B]/35 text-[#8a3a1d] text-xs font-medium hover:bg-[#B8613B]/10 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
+
+              <div className="relative z-10 p-4 pt-10 space-y-3">
+                <div className="space-y-1">
+                  <h3 className="font-display text-xl text-[#FFFCF5] leading-snug line-clamp-2 drop-shadow-sm">
+                    {story.title}
+                  </h3>
+                  <p className="text-xs text-[#F4EFE5]/84 line-clamp-2 leading-relaxed">
+                    {story.excerpt}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-3 border-t border-white/16">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(story)}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-lg bg-[#FFFCF5]/92 text-[#0B140E] text-xs font-semibold hover:bg-[#C9A35A] transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(story)}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg bg-[#B8613B]/78 backdrop-blur-sm border border-[#ffb8a0]/35 text-[#FFFCF5] text-xs font-medium hover:bg-[#B8613B] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                </div>
               </div>
             </article>
           ))
         )}
       </div>
+
+      <AdminPagination
+        totalItems={pagination.totalItems}
+        currentPage={pagination.page}
+        pageSize={pagination.pageSize}
+        itemLabel="stories"
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </div>
   );
 }

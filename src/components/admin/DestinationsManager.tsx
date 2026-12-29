@@ -1,8 +1,10 @@
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
 import { removeDestination, saveDestination, slugify } from '../../lib/cmsService';
 import { IMAGE_KEY_OPTIONS } from '../../lib/media';
 import { Destination, DestinationRegion, ImageKey } from '../../lib/types';
+import { VisualPlate } from '../VisualPlate';
+import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface DestinationsManagerProps {
   destinations: Destination[];
@@ -43,6 +45,37 @@ export function DestinationsManager({
   const [form, setForm] = useState(EMPTY_DEST);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [regionFilter, setRegionFilter] = useState<'All' | DestinationRegion>('All');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'rail'>('all');
+
+  const filteredDestinations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return destinations.filter((d) => {
+      if (regionFilter !== 'All' && d.region !== regionFilter) return false;
+      if (statusFilter === 'published' && !d.published) return false;
+      if (statusFilter === 'draft' && d.published) return false;
+      if (statusFilter === 'rail' && !d.featuredInRail) return false;
+      if (!q) return true;
+      return (
+        d.name.toLowerCase().includes(q) ||
+        d.country.toLowerCase().includes(q) ||
+        d.region.toLowerCase().includes(q) ||
+        (d.coordinates ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [destinations, searchQuery, regionFilter, statusFilter]);
+
+  const pagination = usePagination(filteredDestinations, 6);
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || regionFilter !== 'All' || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setRegionFilter('All');
+    setStatusFilter('all');
+    pagination.setPage(1);
+  };
 
   const startCreate = () => {
     setEditingId(null);
@@ -153,7 +186,7 @@ export function DestinationsManager({
         <button
           type="button"
           onClick={startCreate}
-          className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add place
@@ -169,7 +202,7 @@ export function DestinationsManager({
       {formOpen ? (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FFFCF5] border border-[#1B2E1F]/20 p-6 space-y-4"
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-xl p-6 space-y-4 shadow-sm"
         >
           <div className="flex items-center justify-between pb-3 border-b border-[#1B2E1F]/12">
             <h3 className="font-display text-xl text-[#122117]">
@@ -358,14 +391,14 @@ export function DestinationsManager({
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] px-6 py-2 bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save place'}
             </button>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="min-h-[44px] px-5 py-2 border border-[#1B2E1F]/25 text-sm cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-lg border border-[#1B2E1F]/22 text-sm hover:bg-[#F4EFE5] cursor-pointer"
             >
               Cancel
             </button>
@@ -373,113 +406,166 @@ export function DestinationsManager({
         </form>
       ) : null}
 
-      {/* Mobile cards */}
-      <div className="md:hidden space-y-3">
-        {destinations.length === 0 ? (
-          <p className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-6 text-center text-sm text-[#1B2E1F]/65">
-            No places stored in Firestore yet.
-          </p>
+      {/* Search & filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
+        <div className="relative flex-1 lg:max-w-sm">
+          <Search
+            aria-hidden="true"
+            className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              pagination.setPage(1);
+            }}
+            placeholder="Search place, country, region..."
+            aria-label="Search destinations"
+            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
+          />
+        </div>
+        <select
+          aria-label="Filter by region"
+          value={regionFilter}
+          onChange={(e) => {
+            setRegionFilter(e.target.value as 'All' | DestinationRegion);
+            pagination.setPage(1);
+          }}
+          className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
+        >
+          <option value="All">All regions</option>
+          <option value="Kenya Savanna">Kenya Savanna</option>
+          <option value="Tanzania">Tanzania</option>
+          <option value="High Peaks">High Peaks</option>
+          <option value="Coast & Islands">Coast &amp; Islands</option>
+        </select>
+        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg overflow-x-auto route-rail-scroll">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'published', label: 'Published' },
+              { id: 'draft', label: 'Draft' },
+              { id: 'rail', label: 'Route Rail' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(opt.id);
+                pagination.setPage(1);
+              }}
+              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                statusFilter === opt.id
+                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+        <span className="font-mono text-[11px] text-[#1B2E1F]/65 tabular-nums lg:ml-auto whitespace-nowrap">
+          {filteredDestinations.length} of {destinations.length}
+        </span>
+      </div>
+
+      {/* Destinations Background-Image Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {pagination.pageItems.length === 0 ? (
+          <div className="sm:col-span-2 lg:col-span-3 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-xl p-8 text-center space-y-3">
+            <p className="text-sm text-[#1B2E1F]/65">
+              {destinations.length === 0
+                ? 'No places added yet.'
+                : 'No places match your search or filter.'}
+            </p>
+            {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+          </div>
         ) : (
-          destinations.map((dest) => (
+          pagination.pageItems.map((dest) => (
             <article
               key={dest.id}
-              className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-4 flex items-center justify-between gap-3"
+              className="group relative rounded-2xl overflow-hidden min-h-[248px] flex flex-col justify-between bg-[#0B140E] border border-[#1B2E1F]/20 shadow-[0_14px_30px_rgba(11,20,14,0.18)]"
             >
-              <div className="min-w-0 space-y-0.5">
-                <p className="font-mono text-[10px] text-[#B8613B]">
-                  {dest.country} · {dest.region}
-                </p>
-                <h3 className="font-display text-lg text-[#122117] truncate">
-                  {dest.name}
-                </h3>
-                <p className="text-xs text-[#1B2E1F]/65">
-                  {dest.published ? 'Published' : 'Draft'}
-                  {dest.featuredInRail ? ' · Route rail' : ''}
-                </p>
+              <VisualPlate
+                imageKey={dest.imageKey}
+                imageUrl={dest.coverImageUrl}
+                title={dest.name}
+                className="absolute inset-0 w-full h-full"
+                imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/68 via-[#0B140E]/34 to-[#0B140E]/92"
+              />
+
+              <div className="relative z-10 p-4 flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[#DFB567] truncate">
+                  {dest.region}
+                </span>
+                <span
+                  className={`font-mono text-[10px] px-2 py-0.5 rounded shrink-0 ${
+                    dest.published
+                      ? 'bg-[#C9A35A] text-[#0B140E] font-semibold'
+                      : 'bg-black/60 text-[#F4EFE5]/85 backdrop-blur-sm'
+                  }`}
+                >
+                  {dest.published ? 'Live' : 'Draft'}
+                  {dest.featuredInRail ? ' · Rail' : ''}
+                </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => startEdit(dest)}
-                  aria-label={`Edit ${dest.name}`}
-                  className="w-10 h-10 rounded-xl border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer"
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(dest)}
-                  aria-label={`Delete ${dest.name}`}
-                  className="w-10 h-10 rounded-xl border border-[#B8613B]/35 text-[#8a3a1d] inline-flex items-center justify-center hover:bg-[#B8613B]/10 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+
+              <div className="relative z-10 p-4 pt-10 space-y-3">
+                <div className="space-y-0.5">
+                  <p className="font-mono text-[10px] text-[#F4EFE5]/78 truncate">
+                    {dest.country}
+                    {dest.coordinates ? ` · ${dest.coordinates}` : ''}
+                  </p>
+                  <h3 className="font-display text-xl text-[#FFFCF5] leading-snug drop-shadow-sm truncate">
+                    {dest.name}
+                  </h3>
+                  {dest.bestTiming ? (
+                    <p className="text-[11px] text-[#F4EFE5]/80 truncate">
+                      Best timing: {dest.bestTiming}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-white/16">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(dest)}
+                    aria-label={`Edit ${dest.name}`}
+                    className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg bg-[#FFFCF5]/92 text-[#0B140E] text-xs font-semibold hover:bg-[#C9A35A] transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(dest)}
+                    aria-label={`Delete ${dest.name}`}
+                    className="w-[34px] h-[34px] rounded-lg bg-[#B8613B]/78 backdrop-blur-sm border border-[#ffb8a0]/35 text-[#FFFCF5] inline-flex items-center justify-center hover:bg-[#B8613B] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </article>
           ))
         )}
       </div>
 
-      {/* Desktop table */}
-      <div className="hidden md:block overflow-x-auto bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl">
-        <table className="w-full text-left text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-[#1B2E1F]/12 font-mono text-xs text-[#1B2E1F]/70 bg-[#F4EFE5]/45">
-              <th className="py-3 px-4 font-medium">Place</th>
-              <th className="py-3 px-4 font-medium">Region</th>
-              <th className="py-3 px-4 font-medium">Coordinates</th>
-              <th className="py-3 px-4 font-medium">Placement</th>
-              <th className="py-3 px-4 font-medium text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#1B2E1F]/10">
-            {destinations.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-8 px-4 text-center text-[#1B2E1F]/65">
-                  No places stored in Firestore yet.
-                </td>
-              </tr>
-            ) : (
-              destinations.map((dest) => (
-                <tr key={dest.id} className="hover:bg-[#F4EFE5]/50">
-                  <td className="py-3 px-4">
-                    <p className="font-medium text-[#122117]">{dest.name}</p>
-                    <p className="font-mono text-xs text-[#1B2E1F]/65">
-                      {dest.country}
-                    </p>
-                  </td>
-                  <td className="py-3 px-4 text-[#1B2E1F]/80">{dest.region}</td>
-                  <td className="py-3 px-4 font-mono text-xs tabular-nums text-[#1B2E1F]/75">
-                    {dest.coordinates || '—'}
-                  </td>
-                  <td className="py-3 px-4 text-xs">
-                    {dest.published ? 'Published' : 'Draft'}
-                    {dest.featuredInRail ? ' · Route rail' : ''}
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => startEdit(dest)}
-                      aria-label={`Edit ${dest.name}`}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] mr-1.5 cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(dest)}
-                      aria-label={`Delete ${dest.name}`}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#B8613B]/35 text-[#8a3a1d] hover:bg-[#B8613B]/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <AdminPagination
+        totalItems={pagination.totalItems}
+        currentPage={pagination.page}
+        pageSize={pagination.pageSize}
+        itemLabel="places"
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </div>
   );
 }

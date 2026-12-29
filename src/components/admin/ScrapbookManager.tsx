@@ -29,6 +29,7 @@ import {
   SUGGESTED_SERVICE_CATEGORIES,
 } from '../../lib/types';
 import { VisualPlate } from '../VisualPlate';
+import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface ScrapbookManagerProps {
   items: ScrapbookItem[];
@@ -92,6 +93,8 @@ export function ScrapbookManager({
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [tagFilter, setTagFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'hidden'>('all');
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'stack' | 'video'>('all');
 
   const tagOptions = useMemo(() => {
     const merged = [
@@ -114,6 +117,10 @@ export function ScrapbookManager({
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
       if (tagFilter !== 'All' && item.categoryTag !== tagFilter) return false;
+      if (statusFilter === 'live' && !item.published) return false;
+      if (statusFilter === 'hidden' && item.published) return false;
+      if (mediaFilter === 'stack' && (item.galleryUrls?.length ?? 0) === 0) return false;
+      if (mediaFilter === 'video' && !item.videoUrl) return false;
       if (!q) return true;
       return (
         item.location.toLowerCase().includes(q) ||
@@ -122,7 +129,22 @@ export function ScrapbookManager({
         (item.frameCode ?? '').toLowerCase().includes(q)
       );
     });
-  }, [items, searchQuery, tagFilter]);
+  }, [items, searchQuery, tagFilter, statusFilter, mediaFilter]);
+
+  const pagination = usePagination(filteredItems, 6);
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    tagFilter !== 'All' ||
+    statusFilter !== 'all' ||
+    mediaFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setTagFilter('All');
+    setStatusFilter('all');
+    setMediaFilter('all');
+    pagination.setPage(1);
+  };
 
   const startCreate = () => {
     setEditingId(null);
@@ -384,30 +406,81 @@ export function ScrapbookManager({
         </button>
       </div>
 
-      {/* Search & chapter filter */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-[#1B2E1F]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search place, story caption..."
-            className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#F4EFE5]/60 border border-[#1B2E1F]/15 text-sm"
-          />
+      {/* Search, chapter, status & media filters */}
+      <div className="flex flex-col gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
+        <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+          <div className="relative flex-1 md:max-w-sm">
+            <Search className="w-4 h-4 text-[#1B2E1F]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                pagination.setPage(1);
+              }}
+              placeholder="Search place, story caption..."
+              className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
+            />
+          </div>
+
+          <select
+            aria-label="Filter by media type"
+            value={mediaFilter}
+            onChange={(e) => {
+              setMediaFilter(e.target.value as 'all' | 'stack' | 'video');
+              pagination.setPage(1);
+            }}
+            className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
+          >
+            <option value="all">All media</option>
+            <option value="stack">Photo stacks (2–5)</option>
+            <option value="video">Includes video</option>
+          </select>
+
+          <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'live', label: 'Live' },
+                { id: 'hidden', label: 'Hidden' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(opt.id);
+                  pagination.setPage(1);
+                }}
+                className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  statusFilter === opt.id
+                    ? 'bg-[#1B2E1F] text-[#FFFCF5]'
+                    : 'text-[#1B2E1F]/72 hover:text-[#122117]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
         </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-2 border-t border-[#1B2E1F]/8 route-rail-scroll">
           {filterTags.map((tag) => {
             const active = tagFilter === tag;
             return (
               <button
                 key={tag}
                 type="button"
-                onClick={() => setTagFilter(tag)}
-                className={`min-h-[34px] px-3 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                onClick={() => {
+                  setTagFilter(tag);
+                  pagination.setPage(1);
+                }}
+                className={`min-h-[32px] px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
-                    : 'bg-[#F4EFE5]/60 text-[#122117] border-[#1B2E1F]/15 hover:border-[#B8613B]'
+                    : 'bg-[#F4EFE5]/55 text-[#122117] border-[#1B2E1F]/14 hover:border-[#1B2E1F]/40'
                 }`}
               >
                 {tag}
@@ -789,151 +862,158 @@ export function ScrapbookManager({
         </form>
       ) : null}
 
-      {/* Compact Scrapbook Cards Grid */}
+      {/* Scrapbook Background-Image Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredItems.length === 0 ? (
-          <p className="sm:col-span-2 lg:col-span-3 text-sm text-[#1B2E1F]/65 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-8 text-center">
-            No scrapbook photos found yet. Tap &ldquo;Post New Photo&rdquo; above
-            to add your first shot.
-          </p>
+        {pagination.pageItems.length === 0 ? (
+          <div className="sm:col-span-2 lg:col-span-3 bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-xl p-8 text-center space-y-3">
+            <p className="text-sm text-[#1B2E1F]/65">
+              {items.length === 0
+                ? 'No scrapbook photos found yet. Tap "Post New Photo" above to add your first shot.'
+                : 'No scrapbook prints match your search or filters.'}
+            </p>
+            {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
+          </div>
         ) : (
-          filteredItems.map((shot) => {
+          pagination.pageItems.map((shot) => {
             const busy = busyId === shot.id;
             const confirming = confirmDeleteId === shot.id;
             return (
               <article
                 key={shot.id}
-                className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-4 flex flex-col justify-between gap-3"
+                className="group relative rounded-2xl overflow-hidden min-h-[268px] flex flex-col justify-between bg-[#0B140E] border border-[#1B2E1F]/20 shadow-[0_14px_30px_rgba(11,20,14,0.18)]"
               >
-                <div className="flex items-start gap-3.5">
-                  <div className="relative w-20 h-24 rounded-xl overflow-hidden shrink-0 bg-[#122117] border border-[#1B2E1F]/12">
-                    <VisualPlate
-                      imageKey={shot.imageKey}
-                      imageUrl={shot.imageUrl}
-                      title={shot.location}
-                      className="w-full h-full"
-                    />
-                    {(shot.galleryUrls?.length ?? 0) > 0 || shot.videoUrl ? (
-                      <div className="absolute bottom-1 left-1 flex items-center gap-1">
-                        {(shot.galleryUrls?.length ?? 0) > 0 ? (
-                          <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/75 text-[#FFFCF5] font-mono text-[9px] tabular-nums">
-                            <Layers className="w-2.5 h-2.5" />
-                            {1 + (shot.galleryUrls?.length ?? 0)}
-                          </span>
-                        ) : null}
-                        {shot.videoUrl ? (
-                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#C9A35A] text-[#0B140E]">
-                            <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
-                          </span>
-                        ) : null}
-                      </div>
+                <VisualPlate
+                  imageKey={shot.imageKey}
+                  imageUrl={shot.imageUrl}
+                  title={shot.location}
+                  className="absolute inset-0 w-full h-full"
+                  imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/68 via-[#0B140E]/34 to-[#0B140E]/92"
+                />
+
+                <div className="relative z-10 p-4 flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[#DFB567] truncate max-w-[170px]">
+                      {shot.frameCode || `#${shot.sortOrder}`} ·{' '}
+                      {shot.categoryTag || 'General'}
+                    </span>
+                    {(shot.galleryUrls?.length ?? 0) > 0 ? (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[#FFFCF5] font-mono text-[10px] tabular-nums">
+                        <Layers className="w-3 h-3" />
+                        {1 + (shot.galleryUrls?.length ?? 0)}
+                      </span>
+                    ) : null}
+                    {shot.videoUrl ? (
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#C9A35A] text-[#0B140E]">
+                        <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
+                      </span>
                     ) : null}
                   </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] text-[#B8613B] truncate">
-                        {shot.frameCode || `#${shot.sortOrder}`} ·{' '}
-                        {shot.categoryTag || 'General'}
-                      </span>
-                      <span
-                        className={`font-mono text-[10px] px-2 py-0.5 rounded-full ${
-                          shot.published
-                            ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                            : 'bg-[#1B2E1F]/10 text-[#122117]'
-                        }`}
-                      >
-                        {shot.published ? 'Live' : 'Hidden'}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-lg text-[#122117] truncate">
+                  <span
+                    className={`font-mono text-[10px] px-2 py-0.5 rounded shrink-0 ${
+                      shot.published
+                        ? 'bg-[#C9A35A] text-[#0B140E] font-semibold'
+                        : 'bg-black/60 text-[#F4EFE5]/85 backdrop-blur-sm'
+                    }`}
+                  >
+                    {shot.published ? 'Live' : 'Hidden'}
+                  </span>
+                </div>
+
+                <div className="relative z-10 p-4 pt-10 space-y-3">
+                  <div className="space-y-1">
+                    <h3 className="font-display text-xl text-[#FFFCF5] leading-snug drop-shadow-sm truncate">
                       {shot.location}
                     </h3>
-                    <p className="text-xs text-[#1B2E1F]/78 line-clamp-2">
+                    <p className="text-xs text-[#F4EFE5]/85 line-clamp-2 leading-relaxed">
                       {shot.caption}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#1B2E1F]/10">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleReorder(shot, -1)}
-                      aria-label={`Move ${shot.location} earlier`}
-                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/15 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer disabled:opacity-40"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleReorder(shot, 1)}
-                      aria-label={`Move ${shot.location} later`}
-                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/15 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer disabled:opacity-40"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleQuickToggle(shot)}
-                      aria-label={shot.published ? 'Hide print' : 'Publish print'}
-                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/15 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer disabled:opacity-40"
-                    >
-                      {shot.published ? (
-                        <Eye className="w-3.5 h-3.5 text-[#1B2E1F]" />
-                      ) : (
-                        <EyeOff className="w-3.5 h-3.5 text-[#1B2E1F]/50" />
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(shot)}
-                      aria-label={`Duplicate ${shot.location}`}
-                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => startEdit(shot)}
-                      aria-label={`Edit ${shot.location}`}
-                      className="w-9 h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    {confirming ? (
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleDelete(shot)}
-                          className="h-9 px-2.5 rounded-lg bg-[#8a3a1d] text-[#FFFCF5] text-[11px] font-semibold cursor-pointer"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="h-9 px-2 rounded-lg border border-[#1B2E1F]/20 text-[11px] cursor-pointer"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/16">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(shot.id)}
-                        aria-label={`Delete ${shot.location}`}
-                        className="w-9 h-9 rounded-lg border border-[#B8613B]/35 text-[#8a3a1d] inline-flex items-center justify-center hover:bg-[#B8613B]/10 cursor-pointer"
+                        disabled={busy}
+                        onClick={() => void handleReorder(shot, -1)}
+                        aria-label={`Move ${shot.location} earlier`}
+                        className="w-8 h-8 rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] inline-flex items-center justify-center hover:bg-black/70 cursor-pointer disabled:opacity-40"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <ArrowUp className="w-3.5 h-3.5" />
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleReorder(shot, 1)}
+                        aria-label={`Move ${shot.location} later`}
+                        className="w-8 h-8 rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] inline-flex items-center justify-center hover:bg-black/70 cursor-pointer disabled:opacity-40"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleQuickToggle(shot)}
+                        aria-label={shot.published ? 'Hide print' : 'Publish print'}
+                        className="w-8 h-8 rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] inline-flex items-center justify-center hover:bg-black/70 cursor-pointer disabled:opacity-40"
+                      >
+                        {shot.published ? (
+                          <Eye className="w-3.5 h-3.5 text-[#DFB567]" />
+                        ) : (
+                          <EyeOff className="w-3.5 h-3.5 text-[#F4EFE5]/70" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicate(shot)}
+                        aria-label={`Duplicate ${shot.location}`}
+                        className="w-8 h-8 rounded-lg bg-black/45 backdrop-blur-sm border border-white/18 text-[#FFFCF5] inline-flex items-center justify-center hover:bg-black/70 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(shot)}
+                        aria-label={`Edit ${shot.location}`}
+                        className="w-8 h-8 rounded-lg bg-[#FFFCF5]/92 text-[#0B140E] inline-flex items-center justify-center hover:bg-[#C9A35A] transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      {confirming ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDelete(shot)}
+                            className="h-8 px-2.5 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-[11px] font-semibold cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="h-8 px-2 rounded-lg bg-black/55 border border-white/20 text-[#FFFCF5] text-[11px] cursor-pointer"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(shot.id)}
+                          aria-label={`Delete ${shot.location}`}
+                          className="w-8 h-8 rounded-lg bg-[#B8613B]/75 backdrop-blur-sm border border-[#ffb8a0]/35 text-[#FFFCF5] inline-flex items-center justify-center hover:bg-[#B8613B] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -941,6 +1021,15 @@ export function ScrapbookManager({
           })
         )}
       </div>
+
+      <AdminPagination
+        totalItems={pagination.totalItems}
+        currentPage={pagination.page}
+        pageSize={pagination.pageSize}
+        itemLabel="prints"
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </div>
   );
 }

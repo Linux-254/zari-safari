@@ -1,17 +1,16 @@
 import {
+  ArrowUpRight,
   Camera,
-  Check,
-  ChevronDown,
   Compass,
-  Database,
   Eye,
   EyeOff,
+  Image as ImageIcon,
   KeyRound,
   Lock,
-  LogIn,
   MessageSquare,
-  Plus,
   RefreshCw,
+  Settings,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -34,14 +33,7 @@ import {
   fetchAllStoriesAdmin,
   fetchAllToursAdmin,
   fetchTeamManagementAdmin,
-  seedInitialDatabaseContent,
 } from '../lib/cmsService';
-import {
-  INITIAL_DESTINATIONS,
-  INITIAL_SCRAPBOOK,
-  INITIAL_STORIES,
-  INITIAL_TOURS,
-} from '../lib/siteData';
 import {
   Destination,
   ImageKey,
@@ -96,7 +88,6 @@ export function AdminPage() {
     activeViewRole,
     setActiveViewRole,
     claimedInvite,
-    signInAdmin,
     signOutAdmin,
     adminToken,
     setAdminToken,
@@ -143,14 +134,9 @@ export function AdminPage() {
   const [roleRequests, setRoleRequests] = useState<RoleRequest[]>([]);
 
   const [loading, setLoading] = useState(false);
-  const [seeding, setSeeding] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-  const [navMenuOpen, setNavMenuOpen] = useState(false);
-  const roleMenuRef = useRef<HTMLDivElement>(null);
-  const navMenuRef = useRef<HTMLDivElement>(null);
   const hasShowcaseEditsRef = useRef(false);
 
   useDocumentMeta(
@@ -199,36 +185,10 @@ export function AdminPage() {
     };
   }, [adminToken, setAdminToken]);
 
-  // Close glass dropdown menus on outside click or Escape
-  useEffect(() => {
-    if (!roleMenuOpen && !navMenuOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (roleMenuRef.current && !roleMenuRef.current.contains(target)) {
-        setRoleMenuOpen(false);
-      }
-      if (navMenuRef.current && !navMenuRef.current.contains(target)) {
-        setNavMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setRoleMenuOpen(false);
-        setNavMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [roleMenuOpen, navMenuOpen]);
-
   useEffect(() => {
     if (claimedInvite) {
       setStatusMessage(
-        `Cloud access unlocked for ${STAFF_ROLE_META[claimedInvite.role].label}.`
+        `Access unlocked for ${STAFF_ROLE_META[claimedInvite.role].label}.`
       );
     }
   }, [claimedInvite]);
@@ -308,7 +268,7 @@ export function AdminPage() {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : 'Could not load Safari Desk records from Firestore.'
+          : 'Could not load Safari Desk records.'
       );
     } finally {
       setLoading(false);
@@ -440,17 +400,6 @@ export function AdminPage() {
     setErrorMessage('');
   };
 
-  const handleCloudSyncConnect = async () => {
-    setErrorMessage('');
-    try {
-      await signInAdmin();
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Google cloud sync was cancelled.'
-      );
-    }
-  };
-
   const handleDataChanged = async () => {
     if (!staffRole) return;
     await Promise.all([loadRoleRecords(), refreshPublicData()]);
@@ -509,24 +458,6 @@ export function AdminPage() {
           s.id === id ? { ...s, imageKey, coverImageUrl } : s
         )
       );
-    }
-  };
-
-  const handleSeedData = async () => {
-    if (!user || !isTrueManager) return;
-    setSeeding(true);
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      const counts = await seedInitialDatabaseContent(user.uid);
-      await handleDataChanged();
-      setStatusMessage(
-        `Seeded ${counts.tours} journeys, ${counts.destinations} destinations, ${counts.stories} stories, ${counts.scrapbook} film-roll prints, and site settings.`
-      );
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Seeding failed.');
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -659,7 +590,7 @@ export function AdminPage() {
               <button
                 type="submit"
                 disabled={submittingAuth}
-                className="w-full min-h-[46px] rounded-full bg-[#FFFCF5] text-[#0B140E] text-sm font-semibold hover:bg-[#C9A35A] transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[46px] rounded-lg bg-[#C9A35A] text-[#0B140E] text-sm font-semibold hover:bg-[#DFB567] transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Lock className="w-4 h-4" />
                 {submittingAuth
@@ -710,45 +641,160 @@ export function AdminPage() {
   ).length;
   const customServiceCount = settings.customCategories?.length ?? 0;
 
-  const tabsByRole: Record<StaffRole, { id: DeskTab; label: string }[]> = {
+  const tabsByRole: Record<StaffRole, { id: DeskTab; label: string; count?: number }[]> = {
     photographer: [
       { id: 'overview', label: 'Photo Studio' },
-      { id: 'scrapbook', label: `Client Scrapbook (${adminScrapbook.length})` },
+      { id: 'scrapbook', label: 'Client Scrapbook', count: adminScrapbook.length },
       { id: 'covers', label: 'Cover Photos' },
     ],
     guide: [
       { id: 'overview', label: 'Field Desk' },
-      { id: 'stories', label: `Field Stories (${adminStories.length})` },
-      { id: 'destinations', label: `Places Atlas (${adminDestinations.length})` },
+      { id: 'stories', label: 'Field Stories', count: adminStories.length },
+      { id: 'destinations', label: 'Places Atlas', count: adminDestinations.length },
     ],
     concierge: [
       { id: 'overview', label: 'Concierge Desk' },
-      { id: 'inquiries', label: `Inquiries (${openInquiriesCount} new)` },
-      { id: 'tours', label: `Journeys & Charters (${adminTours.length})` },
+      { id: 'inquiries', label: 'Inquiries', count: openInquiriesCount },
+      { id: 'tours', label: 'Journeys & Charters', count: adminTours.length },
     ],
     manager: [
       { id: 'overview', label: 'Overview' },
-      { id: 'tours', label: `Journeys (${adminTours.length})` },
-      { id: 'scrapbook', label: `Photo Studio (${adminScrapbook.length})` },
+      { id: 'tours', label: 'Journeys', count: adminTours.length },
+      { id: 'scrapbook', label: 'Scrapbook', count: adminScrapbook.length },
       { id: 'covers', label: 'Cover Photos' },
-      { id: 'destinations', label: `Places (${adminDestinations.length})` },
-      { id: 'stories', label: `Stories (${adminStories.length})` },
-      { id: 'inquiries', label: `Inquiries (${openInquiriesCount} new)` },
+      { id: 'destinations', label: 'Places', count: adminDestinations.length },
+      { id: 'stories', label: 'Stories', count: adminStories.length },
+      { id: 'inquiries', label: 'Inquiries', count: openInquiriesCount },
       {
         id: 'team',
-        label:
+        label: 'Team & Roles',
+        count:
           pendingRequestsCount > 0
-            ? `Team (${pendingRequestsCount} req)`
-            : `Team (${teamStaff.length + (isTrueManager ? 1 : 0)})`,
+            ? pendingRequestsCount
+            : teamStaff.length + (isTrueManager ? 1 : 0),
       },
       { id: 'settings', label: 'Settings' },
     ],
   };
 
   const tabs = tabsByRole[currentRole];
-  const activeTabItem = tabs.find((t) => t.id === activeTab) ?? tabs[0];
   const roleMeta = STAFF_ROLE_META[currentRole];
   const backdropKey = ROLE_BACKDROP_MAP[currentRole] ?? 'amboseli';
+
+  const roleActionCards: Record<
+    StaffRole,
+    {
+      title: string;
+      description: string;
+      cta: string;
+      imageKey: ImageKey;
+      icon: typeof Camera;
+      tab?: DeskTab;
+      to?: string;
+    }[]
+  > = {
+    photographer: [
+      {
+        title: 'Post a Guest Photo',
+        description: `Pin tilted prints, 5-photo stacks, and video clips (${adminScrapbook.length} live).`,
+        cta: 'Open Scrapbook',
+        imageKey: 'mara-lion',
+        icon: Camera,
+        tab: 'scrapbook',
+      },
+      {
+        title: 'Swap Cover Photos',
+        description: 'Refresh hero photography across journeys, places, and stories.',
+        cta: 'Manage Covers',
+        imageKey: 'mombasa-dhow',
+        icon: ImageIcon,
+        tab: 'covers',
+      },
+      {
+        title: 'View Live Scrapbook',
+        description: 'Preview how travelers experience your pinned 35mm film rolls.',
+        cta: 'Open Gallery',
+        imageKey: 'diani-aerial',
+        icon: Compass,
+        to: '/scrapbook',
+      },
+    ],
+    guide: [
+      {
+        title: 'Field Journal Stories',
+        description: `Publish sightings, trail notes, and short dispatches (${adminStories.length} total).`,
+        cta: 'Write Story',
+        imageKey: 'samburu-elephants',
+        icon: Compass,
+        tab: 'stories',
+      },
+      {
+        title: 'Places & Timing Atlas',
+        description: `Maintain best seasons, regions, and park details (${adminDestinations.length} places).`,
+        cta: 'Edit Places',
+        imageKey: 'kilimanjaro',
+        icon: ImageIcon,
+        tab: 'destinations',
+      },
+    ],
+    concierge: [
+      {
+        title: 'Traveler Inquiries',
+        description: `${openInquiriesCount} open requests ready for WhatsApp replies and notes.`,
+        cta: 'Review Inbox',
+        imageKey: 'zanzibar',
+        icon: MessageSquare,
+        tab: 'inquiries',
+      },
+      {
+        title: 'Journeys & Charters',
+        description: `Manage safaris, yacht parties, rates, and availability (${adminTours.length} listings).`,
+        cta: 'Manage Trips',
+        imageKey: 'mombasa-dhow',
+        icon: Compass,
+        tab: 'tours',
+      },
+    ],
+    manager: [
+      {
+        title: 'Journeys & Yachts',
+        description: `Safaris, charters & ${customServiceCount} custom service lines.`,
+        cta: 'Manage Journeys',
+        imageKey: 'serengeti',
+        icon: Compass,
+        tab: 'tours',
+      },
+      {
+        title: 'Photo Studio',
+        description: `Pin 5-photo stacks, film prints & cover updates.`,
+        cta: 'Open Studio',
+        imageKey: 'mara-lion',
+        icon: Camera,
+        tab: 'scrapbook',
+      },
+      {
+        title: 'Guest Inquiries',
+        description: `${openInquiriesCount} open WhatsApp requests in queue.`,
+        cta: 'Open Inbox',
+        imageKey: 'zanzibar',
+        icon: MessageSquare,
+        tab: 'inquiries',
+      },
+      {
+        title: 'Team & Roles',
+        description:
+          pendingRequestsCount > 0
+            ? `${pendingRequestsCount} role requests awaiting approval.`
+            : 'Manage Photographer, Guide, Concierge & Manager access.',
+        cta: 'Manage Team',
+        imageKey: 'amboseli',
+        icon: Users,
+        tab: 'team',
+      },
+    ],
+  };
+
+  const activeCards = roleActionCards[currentRole];
 
   return (
     <div className="relative pt-20 sm:pt-24 lg:pt-28 pb-20 min-h-screen bg-[#0B140E] text-[#FFFCF5] overflow-hidden">
@@ -760,20 +806,18 @@ export function AdminPage() {
         <VisualPlate
           imageKey={backdropKey}
           className="w-full h-full"
-          imgClassName="scale-125 blur-3xl opacity-38 saturate-125 transition-opacity duration-500"
+          imgClassName="scale-125 blur-3xl opacity-34 saturate-125 transition-opacity duration-500"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/80 via-[#0E1C14]/68 to-[#0B140E]/94" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/82 via-[#0E1C14]/74 to-[#0B140E]/96" />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 space-y-6">
         {/* Top Role Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
-          <div className="flex items-center gap-3.5">
-            <BrandMark className="h-16 sm:h-20 w-auto shrink-0" />
-            <div className="min-w-0">
-              <p className="script-kicker mb-0.5">
-                {roleMeta.label}
-              </p>
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/12">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <BrandMark className="h-14 sm:h-16 w-auto shrink-0" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="script-kicker mb-0.5">{roleMeta.label}</p>
               <h1 className="font-display text-2xl sm:text-3xl text-[#FFFCF5] leading-tight">
                 {currentRole === 'photographer'
                   ? 'Safari Photo Studio'
@@ -783,20 +827,20 @@ export function AdminPage() {
                       ? 'Trip Concierge Desk'
                       : 'Zane Malik Safari Desk'}
               </h1>
-              <p className="font-mono text-[11px] text-[#F4EFE5]/68 truncate max-w-[280px] sm:max-w-none">
+              <p className="font-sans text-xs text-[#F4EFE5]/68 truncate max-w-[280px] sm:max-w-none">
                 {staffRole && user?.email
-                  ? `${user.email} · Live cloud sync active`
-                  : 'Password-verified workspace · Local edit mode'}
+                  ? `${user.email} · ${roleMeta.permissionsSummary}`
+                  : roleMeta.permissionsSummary}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => void loadRoleRecords()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full glass-surface glass-surface-interactive text-xs sm:text-sm text-[#FFFCF5] cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-lg glass-surface glass-surface-interactive text-xs sm:text-sm font-medium text-[#FFFCF5] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 text-[#C9A35A] ${loading ? 'animate-spin' : ''}`}
@@ -806,52 +850,27 @@ export function AdminPage() {
             <button
               type="button"
               onClick={() => void handleLockDesk()}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-white/[0.12] backdrop-blur-xl text-xs sm:text-sm text-[#FFFCF5] hover:bg-[#C9A35A] hover:text-[#0B140E] font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-lg bg-[#C9A35A] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#DFB567] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
               Lock Desk
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Selector 2: Glassmorphism Role Switcher Dropdown */}
-        {canSwitchRoles ? (
-          <div className="w-full max-w-full">
-            <div
-              ref={roleMenuRef}
-              className="relative inline-block w-full sm:w-auto sm:min-w-[268px]"
-            >
-              <button
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={roleMenuOpen}
-                aria-label="View Safari Desk as role"
-                onClick={() => {
-                  setRoleMenuOpen((prev) => !prev);
-                  setNavMenuOpen(false);
-                }}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] flex items-center justify-between gap-4 cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#C9A35A] shrink-0">
-                    View Desk As
-                  </span>
-                  <span className="text-sm font-medium truncate">
-                    {roleMeta.shortLabel}
-                  </span>
+        {/* Unified Workspace Toolbar: Role Switcher + Section Tabs */}
+        <div className="rounded-2xl glass-surface overflow-hidden">
+          {canSwitchRoles ? (
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <ShieldCheck className="w-4 h-4 text-[#C9A35A] shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#C9A35A] whitespace-nowrap shrink-0">
+                  Role View
                 </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-[#C9A35A] shrink-0 transition-transform duration-200 ${
-                    roleMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {roleMenuOpen ? (
                 <div
-                  role="listbox"
-                  aria-label="Team workspace roles"
-                  className="absolute left-0 top-full mt-2 z-40 w-full sm:w-72 rounded-2xl bg-[#0B140E]/90 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-1.5 space-y-0.5"
+                  role="tablist"
+                  aria-label="Preview Safari Desk role"
+                  className="flex items-center gap-1 overflow-x-auto route-rail-scroll"
                 >
                   {ROLE_ORDER.map((r) => {
                     const active = currentRole === r;
@@ -859,371 +878,255 @@ export function AdminPage() {
                       <button
                         key={r}
                         type="button"
-                        role="option"
+                        role="tab"
                         aria-selected={active}
-                        onClick={() => {
-                          handleSwitchRole(r);
-                          setRoleMenuOpen(false);
-                        }}
-                        className={`w-full min-h-[40px] px-3.5 py-2 rounded-xl text-left text-xs sm:text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        onClick={() => handleSwitchRole(r)}
+                        className={`min-h-[34px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           active
-                            ? 'bg-white/[0.14] text-[#FFFCF5]'
-                            : 'text-[#F4EFE5]/78 hover:text-[#FFFCF5] hover:bg-white/[0.07]'
+                            ? 'bg-[#FFFCF5] text-[#0B140E] font-semibold'
+                            : 'text-[#F4EFE5]/78 hover:text-[#FFFCF5] hover:bg-white/[0.08]'
                         }`}
                       >
-                        <span className="truncate">{STAFF_ROLE_META[r].label}</span>
-                        {active ? (
-                          <Check className="w-3.5 h-3.5 text-[#C9A35A] shrink-0" />
-                        ) : null}
+                        {STAFF_ROLE_META[r].shortLabel}
                       </button>
                     );
                   })}
                 </div>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="hidden" aria-hidden="true" />
-        )}
+              </div>
 
-        {/* Glassmorphism Section Dropdown Menu */}
-        <div className="w-full max-w-full">
-          <div
-            ref={navMenuRef}
-            className="relative inline-block w-full sm:w-auto sm:min-w-[268px]"
-          >
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={navMenuOpen}
-              aria-label="Select Safari Desk section"
-              onClick={() => {
-                setNavMenuOpen((prev) => !prev);
-                setRoleMenuOpen(false);
-              }}
-              className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] flex items-center justify-between gap-4 cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#C9A35A] shrink-0">
-                  Section
-                </span>
-                <span className="text-sm font-medium truncate">
-                  {activeTabItem.label}
-                </span>
+              <span className="hidden lg:inline-block text-xs text-[#F4EFE5]/62 whitespace-nowrap truncate max-w-sm">
+                {roleMeta.permissionsSummary}
               </span>
-              <ChevronDown
-                className={`w-4 h-4 text-[#C9A35A] shrink-0 transition-transform duration-200 ${
-                  navMenuOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
+            </div>
+          ) : null}
 
-            {navMenuOpen ? (
-              <div
-                role="listbox"
-                aria-label="Safari Desk sections"
-                className="absolute left-0 top-full mt-2 z-30 w-full sm:w-72 rounded-2xl bg-[#0B140E]/90 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-1.5 space-y-0.5"
-              >
-                {tabs.map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onClick={() => {
-                        setActiveTab(tab.id);
-                        setStatusMessage('');
-                        setNavMenuOpen(false);
-                      }}
-                      className={`w-full min-h-[40px] px-3.5 py-2 rounded-xl text-left text-xs sm:text-[13px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-white/[0.14] text-[#FFFCF5]'
-                          : 'text-[#F4EFE5]/78 hover:text-[#FFFCF5] hover:bg-white/[0.07]'
+          <nav
+            aria-label="Safari Desk sections"
+            className="flex items-center gap-1 px-3 py-2 overflow-x-auto route-rail-scroll"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setStatusMessage('');
+                  }}
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#C9A35A]/22 text-[#FFFCF5] shadow-[inset_0_-2px_0_#C9A35A]'
+                      : 'text-[#F4EFE5]/72 hover:text-[#FFFCF5] hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' ? (
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        active ? 'text-[#DFB567]' : 'text-[#F4EFE5]/48'
                       }`}
                     >
-                      <span className="truncate">{tab.label}</span>
-                      {active ? (
-                        <Check className="w-3.5 h-3.5 text-[#C9A35A] shrink-0" />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
+                      {tab.count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Workspace Container (Selector 1: div:nth-of-type(4) > div:nth-of-type(1) > button:nth-of-type(1)) */}
+        {/* Workspace Container */}
         {activeTab === 'overview' ? (
           <div className="space-y-6">
-            {currentRole === 'photographer' ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('scrapbook')}
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 cursor-pointer"
-                >
-                  <Camera className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">Post a Guest Photo</h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    Pin new tilted prints &amp; memories directly onto the Client
-                    Scrapbook ({adminScrapbook.length} prints).
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('covers')}
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 cursor-pointer"
-                >
-                  <Plus className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">Swap Cover Photos</h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    Update hero photos across journeys, parks, islands, and
-                    stories without touching rates.
-                  </p>
-                </button>
-                <Link
-                  to="/scrapbook"
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 block"
-                >
-                  <Compass className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">View Live Scrapbook</h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    See how guests experience your pinned 35mm rolls and ocean
-                    postcards live.
-                  </p>
-                </Link>
-              </div>
-            ) : currentRole === 'guide' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('stories')}
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 cursor-pointer"
-                >
-                  <Compass className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">
-                    Field Journal Dispatches ({adminStories.length})
-                  </h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    Share trail conditions, wildlife sightings, and seasonal field
-                    stories.
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('destinations')}
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 cursor-pointer"
-                >
-                  <Plus className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">
-                    Places &amp; Timing Atlas ({adminDestinations.length})
-                  </h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    Update best season notes, terrain descriptions, and featured
-                    parks.
-                  </p>
-                </button>
-              </div>
-            ) : currentRole === 'concierge' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('inquiries')}
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 cursor-pointer"
-                >
-                  <MessageSquare className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">
-                    Traveler Inquiries ({openInquiriesCount} new)
-                  </h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    Reply directly on WhatsApp and track quote notes for incoming
-                    guests.
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('tours')}
-                  className="rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-6 text-left space-y-2.5 cursor-pointer"
-                >
-                  <Plus className="w-6 h-6 text-[#C9A35A]" />
-                  <h2 className="font-display text-2xl">
-                    Journeys &amp; Charters ({adminTours.length})
-                  </h2>
-                  <p className="text-xs text-[#F4EFE5]/76 leading-relaxed">
-                    Publish safaris, yacht parties, custom group rates, and new
-                    experiences.
-                  </p>
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* Borderless smoked-glass primary action tiles */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('tours')}
-                    className="flex items-center justify-between gap-3 rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-5 text-left cursor-pointer"
-                  >
-                    <div>
-                      <p className="font-display text-xl text-[#FFFCF5]">
-                        Journeys &amp; Yachts
-                      </p>
-                      <p className="text-xs text-[#F4EFE5]/72 mt-1">
-                        Safaris, charters &amp; {customServiceCount} custom lines
-                      </p>
-                    </div>
-                    <Plus className="w-5 h-5 text-[#C9A35A] shrink-0" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('scrapbook')}
-                    className="flex items-center justify-between gap-3 rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-5 text-left cursor-pointer"
-                  >
-                    <div>
-                      <p className="font-display text-xl text-[#FFFCF5]">
-                        Photo Studio
-                      </p>
-                      <p className="text-xs text-[#F4EFE5]/72 mt-1">
-                        Pin tilted client &amp; film memories
-                      </p>
-                    </div>
-                    <Camera className="w-5 h-5 text-[#C9A35A] shrink-0" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('team')}
-                    className="flex items-center justify-between gap-3 rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-5 text-left cursor-pointer"
-                  >
-                    <div>
-                      <p className="font-display text-xl text-[#FFFCF5]">
-                        Team &amp; Roles
-                      </p>
-                      <p className="text-xs text-[#F4EFE5]/72 mt-1">
-                        {pendingRequestsCount > 0
-                          ? `${pendingRequestsCount} awaiting approval`
-                          : 'Invite photographers & guides'}
-                      </p>
-                    </div>
-                    <Users className="w-5 h-5 text-[#C9A35A] shrink-0" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('inquiries')}
-                    className="flex items-center justify-between gap-3 rounded-2xl glass-surface glass-surface-interactive text-[#FFFCF5] p-5 text-left cursor-pointer"
-                  >
-                    <div>
-                      <p className="font-display text-xl text-[#FFFCF5]">
-                        Guest Inquiries
-                      </p>
-                      <p className="text-xs text-[#F4EFE5]/72 mt-1">
-                        {openInquiriesCount} open WhatsApp requests
-                      </p>
-                    </div>
-                    <MessageSquare className="w-5 h-5 text-[#C9A35A] shrink-0" />
-                  </button>
-                </div>
-
-                {/* Borderless smoked-glass metrics row */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                  {[
-                    { label: 'Journeys', value: adminTours.length },
-                    { label: 'Scrapbook Prints', value: adminScrapbook.length },
-                    { label: 'Places', value: adminDestinations.length },
-                    { label: 'Stories', value: adminStories.length },
-                    { label: 'New Inquiries', value: openInquiriesCount },
-                    {
-                      label: 'Team Members',
-                      value: teamStaff.length + (isTrueManager ? 1 : 0),
-                    },
-                  ].map((stat) => (
+            {/* Photographic Role Action Tiles */}
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                activeCards.length === 2
+                  ? 'sm:grid-cols-2'
+                  : activeCards.length === 3
+                    ? 'md:grid-cols-3'
+                    : 'sm:grid-cols-2 lg:grid-cols-4'
+              }`}
+            >
+              {activeCards.map((card) => {
+                const Icon = card.icon;
+                const inner = (
+                  <>
+                    <VisualPlate
+                      imageKey={card.imageKey}
+                      className="absolute inset-0 w-full h-full"
+                      imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
                     <div
-                      key={stat.label}
-                      className="rounded-2xl glass-surface p-4 sm:p-5"
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#0B140E]/94 via-[#0B140E]/68 to-[#0B140E]/28 group-hover:from-[#0B140E]/90 transition-colors"
+                    />
+                    <div className="relative z-10 flex flex-col justify-between h-full min-h-[196px] p-5 text-left">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="w-9 h-9 rounded-lg bg-[#0B140E]/55 backdrop-blur-md text-[#DFB567] inline-flex items-center justify-center border border-white/12">
+                          <Icon className="w-4 h-4" />
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5 mt-8">
+                        <h2 className="font-display text-xl sm:text-2xl text-[#FFFCF5] leading-snug">
+                          {card.title}
+                        </h2>
+                        <p className="text-xs text-[#F4EFE5]/80 leading-relaxed line-clamp-2">
+                          {card.description}
+                        </p>
+                        <div className="pt-2">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFCF5]/14 backdrop-blur-sm border border-white/18 text-xs font-semibold text-[#FFFCF5] group-hover:bg-[#C9A35A] group-hover:text-[#0B140E] group-hover:border-[#C9A35A] transition-colors">
+                            {card.cta}
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+
+                if (card.to) {
+                  return (
+                    <Link
+                      key={card.title}
+                      to={card.to}
+                      className="group relative rounded-2xl overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.42)] border border-white/10 block focus-visible:outline-[#C9A35A]"
                     >
-                      <p className="font-mono text-[11px] text-[#C9A35A]/85 mb-1">
+                      {inner}
+                    </Link>
+                  );
+                }
+
+                return (
+                  <button
+                    key={card.title}
+                    type="button"
+                    onClick={() => card.tab && setActiveTab(card.tab)}
+                    className="group relative rounded-2xl overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.42)] border border-white/10 w-full cursor-pointer focus-visible:outline-[#C9A35A]"
+                  >
+                    {inner}
+                  </button>
+                );
+              })}
+            </div>
+
+            {currentRole === 'manager' ? (
+              <>
+                {/* Unified hairline metrics strip (clickable to jump to each section) */}
+                <div className="rounded-2xl glass-surface grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/10 overflow-hidden">
+                  {(
+                    [
+                      { label: 'Journeys', value: adminTours.length, tab: 'tours' },
+                      { label: 'Scrapbook', value: adminScrapbook.length, tab: 'scrapbook' },
+                      { label: 'Places', value: adminDestinations.length, tab: 'destinations' },
+                      { label: 'Stories', value: adminStories.length, tab: 'stories' },
+                      { label: 'New Inquiries', value: openInquiriesCount, tab: 'inquiries' },
+                      {
+                        label: 'Team',
+                        value: teamStaff.length + (isTrueManager ? 1 : 0),
+                        tab: 'team',
+                      },
+                    ] as { label: string; value: number; tab: DeskTab }[]
+                  ).map((stat) => (
+                    <button
+                      key={stat.label}
+                      type="button"
+                      onClick={() => setActiveTab(stat.tab)}
+                      className="p-4 sm:p-5 text-left hover:bg-white/[0.06] transition-colors cursor-pointer group"
+                    >
+                      <p className="font-mono text-[11px] text-[#C9A35A]/85 group-hover:text-[#DFB567] mb-1 truncate">
                         {stat.label}
                       </p>
-                      <p className="font-price text-2xl sm:text-3xl font-semibold text-[#FFFCF5]">
+                      <p className="font-price text-2xl sm:text-3xl font-semibold text-[#FFFCF5] tabular-nums">
                         {stat.value}
                       </p>
-                    </div>
+                    </button>
                   ))}
                 </div>
 
-                {statusMessage ? (
-                  <p
-                    role="status"
-                    className="text-sm rounded-2xl glass-surface text-[#FFFCF5] px-4 py-3"
-                  >
-                    {statusMessage}
-                  </p>
-                ) : null}
-
-                {errorMessage ? (
-                  <p
-                    role="alert"
-                    className="text-sm rounded-2xl text-[#ffb8a0] bg-[#B8613B]/20 px-4 py-3 break-words"
-                  >
-                    {errorMessage}
-                  </p>
-                ) : null}
-
-                {/* Cloud sync / catalog seeding strip */}
-                {isTrueManager ? (
-                  <div className="rounded-3xl glass-surface p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    <div className="space-y-1.5 max-w-xl">
-                      <p className="script-kicker mb-0.5">Live Cloud Database</p>
-                      <h2 className="font-display text-2xl text-[#FFFCF5]">
-                        Sync default catalog to Firestore
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#F4EFE5]/76 leading-relaxed">
-                        Writes any missing bundled journeys ({INITIAL_TOURS.length}
-                        ), scrapbook prints ({INITIAL_SCRAPBOOK.length}), places (
-                        {INITIAL_DESTINATIONS.length}), stories (
-                        {INITIAL_STORIES.length}), and settings into Firestore.
+                {/* Role quick-directory strip */}
+                <div className="rounded-2xl glass-surface p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-[#C9A35A]">
+                        Workspace Roles
                       </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={seeding}
-                      onClick={handleSeedData}
-                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 rounded-full bg-[#FFFCF5] text-[#0B140E] text-sm font-semibold hover:bg-[#C9A35A] transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
-                    >
-                      <Database className="w-4 h-4" />
-                      {seeding ? 'Syncing...' : 'Seed live catalog'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="rounded-3xl glass-surface p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    <div className="space-y-1.5 max-w-xl">
-                      <p className="script-kicker mb-0.5">Cloud Publishing</p>
-                      <h2 className="font-display text-2xl text-[#FFFCF5]">
-                        Editing locally in password-protected workspace
+                      <h2 className="font-display text-xl sm:text-2xl text-[#FFFCF5]">
+                        Quick access by team role
                       </h2>
-                      <p className="text-xs sm:text-sm text-[#F4EFE5]/76 leading-relaxed">
-                        Switch between Photographer, Field Guide, Concierge, and
-                        Manager roles above. To push edits directly into the live
-                        Firestore database across devices, connect your owner cloud
-                        account below.
-                      </p>
                     </div>
-                    {!user ? (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => void handleCloudSyncConnect()}
-                        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 rounded-full bg-white/[0.12] text-[#FFFCF5] text-sm font-medium hover:bg-[#FFFCF5] hover:text-[#0B140E] transition-colors shrink-0 cursor-pointer"
+                        onClick={() => setActiveTab('settings')}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg border border-white/18 text-xs font-medium text-[#FFFCF5] hover:bg-white/[0.1] transition-colors whitespace-nowrap cursor-pointer"
                       >
-                        <LogIn className="w-4 h-4" />
-                        Connect Cloud Sync
+                        <Settings className="w-3.5 h-3.5 text-[#C9A35A]" />
+                        Site Settings
                       </button>
-                    ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('team')}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#FFFCF5] text-[#0B140E] text-xs font-semibold hover:bg-[#C9A35A] transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        Manage Roles
+                      </button>
+                    </div>
                   </div>
-                )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                    {ROLE_ORDER.map((r) => {
+                      const meta = STAFF_ROLE_META[r];
+                      const active = currentRole === r;
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => handleSwitchRole(r)}
+                          className={`rounded-xl p-4 text-left border transition-colors cursor-pointer space-y-1.5 ${
+                            active
+                              ? 'bg-[#C9A35A]/14 border-[#C9A35A]/55'
+                              : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.07] hover:border-white/22'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display text-base text-[#FFFCF5]">
+                              {meta.shortLabel}
+                            </span>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-[#C9A35A] shrink-0" />
+                          </div>
+                          <p className="text-[11px] text-[#F4EFE5]/70 leading-relaxed line-clamp-2">
+                            {meta.permissionsSummary}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </>
-            )}
+            ) : null}
+
+            {statusMessage ? (
+              <p
+                role="status"
+                className="text-sm rounded-xl glass-surface text-[#FFFCF5] px-4 py-3"
+              >
+                {statusMessage}
+              </p>
+            ) : null}
+
+            {errorMessage ? (
+              <p
+                role="alert"
+                className="text-sm rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-4 py-3 break-words"
+              >
+                {errorMessage}
+              </p>
+            ) : null}
           </div>
         ) : (
           <div className="space-y-5">
