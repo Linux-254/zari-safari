@@ -154,20 +154,20 @@ export function DestinationRail() {
         >
           <div
             ref={trackRef}
-            className="flex gap-3.5 sm:gap-5 px-4 sm:px-8 w-max will-change-transform"
+            className="flex gap-3 sm:gap-4 px-4 sm:px-8 w-max will-change-transform"
             style={
               reducedMotion
                 ? undefined
                 : { transform: `translate3d(${-translateX}px, 0, 0)` }
             }
           >
-            {railPlaces.map((place, index) => (
+            {railPlaces.map((place) => (
               <Link
                 key={place.id}
                 to={`/destinations/${place.slug}`}
-                className="group shrink-0 w-[60vw] sm:w-[270px] lg:w-[300px] rounded-2xl overflow-hidden glass-surface glass-surface-interactive card-reflect-subtle hover:-translate-y-1 flex flex-col"
+                className="group shrink-0 w-[54vw] sm:w-[238px] lg:w-[258px] rounded-2xl overflow-hidden glass-surface glass-surface-interactive card-reflect-subtle hover:-translate-y-1 flex flex-col"
               >
-                <div className="aspect-[16/10] overflow-hidden relative">
+                <div className="aspect-[16/9] overflow-hidden relative">
                   <VisualPlate
                     imageKey={place.imageKey}
                     imageUrl={place.coverImageUrl}
@@ -187,18 +187,20 @@ export function DestinationRail() {
                     className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0B140E]/60 to-transparent"
                   />
                 </div>
-                <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between gap-1.5 sm:gap-2">
-                  <div className="space-y-1">
-                    <p className="font-mono text-[10px] text-[#C9A35A] flex items-center justify-between gap-2 tabular-nums">
-                      <span>
-                        {String(index + 1).padStart(2, '0')} · {place.country}
+                <div className="p-3 sm:p-3.5 flex flex-col flex-1 justify-between gap-1">
+                  <div className="space-y-0.5">
+                    <p className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="font-journal text-base sm:text-[17px] font-semibold text-[#E5BE73] leading-none truncate">
+                        {place.country}
                       </span>
-                      <span className="text-[#8DA58A] truncate">{place.region}</span>
+                      <span className="font-coast text-[10px] tracking-[0.06em] uppercase text-[#8DA58A] truncate shrink-0">
+                        {place.region}
+                      </span>
                     </p>
-                    <h3 className="font-display text-base sm:text-xl text-[#FFFCF5]">
+                    <h3 className="font-display text-base sm:text-lg text-[#FFFCF5] leading-snug">
                       {place.name}
                     </h3>
-                    <p className="text-[11px] sm:text-xs leading-relaxed text-[#F4EFE5]/74 line-clamp-2">
+                    <p className="font-coast text-[11px] sm:text-xs leading-relaxed text-[#F4EFE5]/74 line-clamp-2">
                       {place.summary}
                     </p>
                   </div>

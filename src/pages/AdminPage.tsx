@@ -1065,7 +1065,7 @@ export function AdminPage() {
                       <p className="font-mono text-[11px] text-[#C9A35A]/85 mb-1">
                         {stat.label}
                       </p>
-                      <p className="font-display text-2xl sm:text-3xl text-[#FFFCF5] tabular-nums">
+                      <p className="font-price text-2xl sm:text-3xl font-semibold text-[#FFFCF5]">
                         {stat.value}
                       </p>
                     </div>

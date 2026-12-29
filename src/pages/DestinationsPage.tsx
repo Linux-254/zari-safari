@@ -2,6 +2,7 @@ import { ArrowUpRight, ChevronDown, Maximize2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { FilterTabBar } from '../components/FilterTabBar';
 import { LightboxSlide, PhotoLightbox } from '../components/PhotoLightbox';
 import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
@@ -107,44 +108,21 @@ export function DestinationsPage() {
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8">
           <div className="mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Filter destinations by region"
-              className="inline-flex max-w-full items-center gap-1 overflow-x-auto route-rail-scroll sm:flex-wrap rounded-2xl bg-[#0B140E]/55 backdrop-blur-xl border border-white/10 p-1.5"
-            >
-              {REGIONS.map((region) => {
-                const selected = activeRegion === region;
-                const count =
+            <FilterTabBar
+              ariaLabel="Filter destinations by region"
+              labelPrefix="Region"
+              options={REGIONS.map((region) => ({
+                label: region,
+                count:
                   region === 'All'
                     ? destinations.length
-                    : destinations.filter((d) => d.region === region).length;
-                return (
-                  <button
-                    key={region}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => handleSelectRegion(region)}
-                    className={`inline-flex items-center gap-2 min-h-[36px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      selected
-                        ? 'bg-[#FFFCF5] text-[#0B140E] shadow-sm'
-                        : 'text-[#F4EFE5]/82 hover:text-[#FFFCF5] hover:bg-white/[0.08]'
-                    }`}
-                  >
-                    <span>{region}</span>
-                    <span
-                      className={`font-mono text-[10px] tabular-nums ${
-                        selected ? 'text-[#0B140E]/65' : 'text-[#C9A35A]/85'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    : destinations.filter((d) => d.region === region).length,
+              }))}
+              activeValue={activeRegion}
+              onSelect={handleSelectRegion}
+            />
 
-            <p className="font-mono text-[11px] text-[#F4EFE5]/65 tabular-nums whitespace-nowrap">
+            <p className="font-price text-xs font-medium text-[#E5BE73]/85 whitespace-nowrap shrink-0">
               {filtered.length} {filtered.length === 1 ? 'place' : 'places'}
             </p>
           </div>
@@ -245,7 +223,7 @@ export function DestinationsPage() {
                                     {pkg.days}D / {pkg.nights}N
                                   </p>
                                 </div>
-                                <span className="font-mono text-[10px] text-[#C9A35A] whitespace-nowrap tabular-nums shrink-0">
+                                <span className="font-price text-xs font-semibold text-[#E5BE73] whitespace-nowrap shrink-0">
                                   {formatPackageRate(pkg.price, pkg.priceNote, currency)}
                                 </span>
                               </li>

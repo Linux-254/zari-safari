@@ -122,10 +122,33 @@ async function startServer() {
       server: {
         middlewareMode: true,
         hmr: hmrDisabled ? false : { server: httpServer },
+        ws: hmrDisabled ? false : { server: httpServer },
         watch: hmrDisabled ? null : {},
       },
       appType: 'spa',
     });
+
+    if (hmrDisabled) {
+      app.get('/@vite/client', async (_req, res, next) => {
+        try {
+          const transformed = await vite.transformRequest('/@vite/client');
+          if (!transformed) {
+            next();
+            return;
+          }
+          const code = transformed.code.replace(
+            'transport.connect(createHMRHandler(handleMessage));',
+            '/* HMR disabled: Vite WebSocket connection omitted */'
+          );
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          res.send(code);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');

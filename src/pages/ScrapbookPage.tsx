@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { FilterTabBar } from '../components/FilterTabBar';
 import { LightboxSlide, PhotoLightbox } from '../components/PhotoLightbox';
 import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
@@ -390,40 +391,13 @@ export function ScrapbookPage() {
               </p>
             </div>
 
-            <div className="w-full max-w-full">
-              <div
-                role="tablist"
-                aria-label="Filter scrapbook by experience category"
-                className="inline-flex max-w-full items-center gap-1 overflow-x-auto route-rail-scroll sm:flex-wrap rounded-2xl bg-[#0B140E]/55 backdrop-blur-xl border border-white/10 p-1.5"
-              >
-                {categories.map(({ label, count }) => {
-                  const selected = activeFilter === label;
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveFilter(label)}
-                      className={`inline-flex items-center gap-2 min-h-[36px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        selected
-                          ? 'bg-[#FFFCF5] text-[#0B140E] shadow-sm'
-                          : 'text-[#F4EFE5]/82 hover:text-[#FFFCF5] hover:bg-white/[0.08]'
-                      }`}
-                    >
-                      <span>{label}</span>
-                      <span
-                        className={`font-mono text-[10px] tabular-nums ${
-                          selected ? 'text-[#0B140E]/65' : 'text-[#C9A35A]/85'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <FilterTabBar
+              ariaLabel="Filter scrapbook by experience category"
+              labelPrefix="Chapter"
+              options={categories}
+              activeValue={activeFilter}
+              onSelect={setActiveFilter}
+            />
           </div>
         </div>
       </section>

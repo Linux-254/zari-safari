@@ -122,7 +122,7 @@ export function Hero() {
       {/* Minimal iOS editorial foreground */}
       <div className="relative z-30 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-20 sm:pt-32 lg:pt-36 pb-10 sm:pb-20 md:pb-24">
         <div key={activeSlide.id} className="max-w-2xl animate-page-enter">
-          <p className="font-mono text-[11px] sm:text-xs tracking-wider text-[#C9A35A] mb-2 sm:mb-3.5">
+          <p className="font-script text-[#E5BE73] text-lg sm:text-[1.42rem] tracking-[0.015em] leading-snug inline-block pb-1 border-b border-[#DFB567]/65 drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] mb-3 sm:mb-4">
             {activeSlide.eyebrow}
           </p>
 
@@ -133,7 +133,7 @@ export function Hero() {
             {activeSlide.title}
           </h1>
 
-          <p className="text-[13px] sm:text-base md:text-lg leading-relaxed text-[#F4EFE5]/88 max-w-xl line-clamp-3 sm:line-clamp-none mb-5 sm:mb-7">
+          <p className="font-editorial text-[14.5px] sm:text-[17px] md:text-[19px] leading-[1.68] tracking-[0.005em] text-[#FBF7EE]/92 max-w-xl line-clamp-3 sm:line-clamp-none drop-shadow-[0_1px_8px_rgba(0,0,0,0.5)] mb-5 sm:mb-7">
             {activeSlide.text}
           </p>
 

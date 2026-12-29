@@ -2,6 +2,7 @@ import { ArrowUpRight, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ExperienceCard } from '../components/ExperienceCard';
+import { FilterTabBar } from '../components/FilterTabBar';
 import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
 import { DEFAULT_TOUR_CATEGORIES, Tour } from '../lib/types';
@@ -119,41 +120,14 @@ export function JourneysPage() {
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="space-y-3 sm:space-y-4 pb-5 sm:pb-6 mb-5 sm:mb-7 border-b border-white/10">
-            <div className="w-full max-w-full">
-              <div
-                role="tablist"
-                aria-label="Filter journeys by category"
-                className="inline-flex max-w-full items-center gap-1 overflow-x-auto route-rail-scroll sm:flex-wrap rounded-2xl bg-[#0B140E]/55 backdrop-blur-xl border border-white/10 p-1.5"
-              >
-                {categories.map(({ label, count }) => {
-                  const isSelected = activeCategory === label;
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => setActiveCategory(label)}
-                      className={`inline-flex items-center gap-2 min-h-[36px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#FFFCF5] text-[#0B140E] shadow-sm'
-                          : 'text-[#F4EFE5]/82 hover:text-[#FFFCF5] hover:bg-white/[0.08]'
-                      }`}
-                    >
-                      <span>{label}</span>
-                      <span
-                        className={`font-mono text-[10px] tabular-nums ${
-                          isSelected ? 'text-[#0B140E]/65' : 'text-[#C9A35A]/85'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="space-y-3 pb-5 sm:pb-6 mb-5 sm:mb-7 border-b border-white/10">
+            <FilterTabBar
+              ariaLabel="Filter journeys by category"
+              labelPrefix="Browse"
+              options={categories}
+              activeValue={activeCategory}
+              onSelect={setActiveCategory}
+            />
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
               <div className="relative w-full sm:max-w-xs">
@@ -167,7 +141,7 @@ export function JourneysPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search destination or package..."
                   aria-label="Search journeys"
-                  className="w-full min-h-[38px] sm:min-h-[40px] pl-10 pr-9 rounded-xl bg-[#0B140E]/45 backdrop-blur-xl border border-white/10 text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/50 focus:outline-none focus:border-[#C9A35A]/60"
+                  className="w-full min-h-[38px] sm:min-h-[40px] pl-10 pr-9 rounded-xl glass-surface font-coast text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/50 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60"
                 />
                 {searchQuery ? (
                   <button
@@ -185,14 +159,14 @@ export function JourneysPage() {
                 <div
                   role="group"
                   aria-label="Select currency"
-                  className="inline-flex items-center rounded-xl bg-[#0B140E]/45 backdrop-blur-xl border border-white/10 p-1"
+                  className="inline-flex items-center rounded-xl glass-surface p-1"
                 >
                   {(['KES', 'USD'] as const).map((code) => (
                     <button
                       key={code}
                       type="button"
                       onClick={() => setCurrency(code)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition-colors cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-coast font-medium transition-colors cursor-pointer ${
                         currency === code
                           ? 'bg-[#FFFCF5] text-[#0B140E] font-semibold'
                           : 'text-[#F4EFE5]/75 hover:text-[#FFFCF5]'
@@ -202,7 +176,7 @@ export function JourneysPage() {
                     </button>
                   ))}
                 </div>
-                <span className="font-mono text-[11px] text-[#F4EFE5]/65 tabular-nums whitespace-nowrap">
+                <span className="font-price text-xs font-medium text-[#E5BE73]/85 whitespace-nowrap">
                   {visibleTours.length}{' '}
                   {visibleTours.length === 1 ? 'listing' : 'listings'}
                 </span>
@@ -213,7 +187,7 @@ export function JourneysPage() {
                   id="journey-sort"
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
-                  className="min-h-[38px] sm:min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-[#0B140E]/45 backdrop-blur-xl border border-white/10 text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:border-[#C9A35A]/60 cursor-pointer"
+                  className="min-h-[38px] sm:min-h-[40px] px-3.5 sm:px-4 rounded-xl glass-surface font-coast text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 cursor-pointer"
                 >
                   <option value="recommended" className="bg-[#0E1B13]">Recommended</option>
                   <option value="price-asc" className="bg-[#0E1B13]">Lowest published price</option>

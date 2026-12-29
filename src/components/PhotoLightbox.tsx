@@ -62,10 +62,8 @@ export function PhotoLightbox({
     >
       {/* Top minimal chrome */}
       <div className="flex items-center justify-between gap-4">
-        <p className="font-mono text-xs text-[#F4EFE5]/70 tabular-nums">
-          {String(index + 1).padStart(2, '0')} /{' '}
-          {String(slides.length).padStart(2, '0')}
-          {slide.location ? ` · ${slide.location}` : ''}
+        <p className="font-script text-base text-[#E5BE73]">
+          {slide.location || ''}
         </p>
         <button
           type="button"

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CheckCircle2, Clock, Compass, Users } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -115,19 +115,34 @@ export function JourneyDetailPage() {
             ]}
           />
           <div className="max-w-3xl space-y-4">
-            <p className="font-mono text-xs text-[#C9A35A] flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>{tour.offeringTag || tour.category}</span>
-              <span aria-hidden="true">·</span>
-              <span>{tour.location}</span>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-script text-lg sm:text-xl text-[#E5BE73] leading-none">
+                {tour.offeringTag || tour.category}
+              </span>
+              <span aria-hidden="true" className="text-[#F4EFE5]/45">·</span>
+              <span className="font-sans text-xs sm:text-sm font-medium text-[#FBF7EE]/86">
+                {tour.location}
+              </span>
             </p>
             <h1 className="font-display text-4xl sm:text-5xl md:text-6xl leading-tight">
               {tour.name}
             </h1>
-            <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm text-[#F4EFE5]/85 tabular-nums">
-              <span>{tour.duration}</span>
-              <span>{tour.groupSize}</span>
-              {tour.difficulty ? <span>{tour.difficulty}</span> : null}
-              <span className="text-[#C9A35A]">
+            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm text-[#F4EFE5]/88 tabular-nums">
+              <span className="inline-flex items-center gap-1.5 font-sans font-medium">
+                <Clock className="w-4 h-4 text-[#C9A35A]" aria-hidden="true" />
+                {tour.duration}
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-sans font-medium">
+                <Users className="w-4 h-4 text-[#C9A35A]" aria-hidden="true" />
+                {tour.groupSize}
+              </span>
+              {tour.difficulty ? (
+                <span className="inline-flex items-center gap-1.5 font-sans font-medium text-[#F4EFE5]/80">
+                  <Compass className="w-4 h-4 text-[#8DA58A]" aria-hidden="true" />
+                  {tour.difficulty}
+                </span>
+              ) : null}
+              <span className="font-price text-lg sm:text-2xl font-semibold text-[#E5BE73]">
                 {formatSafariPrice(tour.price, currency, tour.priceUnit)}
               </span>
               {tour.price ? (
@@ -176,7 +191,7 @@ export function JourneyDetailPage() {
               <h2 className="font-display text-3xl text-[#FFFCF5]">
                 Field overview
               </h2>
-              <p className="text-base md:text-lg leading-relaxed text-[#F4EFE5]/84">
+              <p className="font-editorial text-base md:text-lg leading-[1.72] text-[#F4EFE5]/88">
                 {tour.narrative}
               </p>
               {tour.bestSeason ? (

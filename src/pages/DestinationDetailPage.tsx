@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, Maximize2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Clock, MapPin, Maximize2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -212,12 +212,13 @@ export function DestinationDetailPage() {
                           <p className="font-display text-lg text-[#FFFCF5]">
                             {pkg.hotel}
                           </p>
-                          <p className="font-mono text-[11px] text-[#8DA58A] tabular-nums">
+                          <p className="inline-flex items-center gap-1.5 font-sans text-xs text-[#8DA58A] tabular-nums">
+                            <Clock className="w-3.5 h-3.5 text-[#C9A35A]" aria-hidden="true" />
                             {pkg.days} Days / {pkg.nights} Nights
                           </p>
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                          <span className="font-mono text-sm text-[#C9A35A] font-medium tabular-nums">
+                          <span className="font-price text-base sm:text-lg font-semibold text-[#E5BE73]">
                             {formatPackageRate(pkg.price, pkg.priceNote, currency)}
                           </span>
                           <button

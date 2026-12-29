@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Clock, Compass, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSite } from '../context/SiteContext';
 import { formatSafariPrice } from '../lib/currency';
@@ -58,10 +58,16 @@ export function ExperienceCard({
         }`}
       >
         <div>
-          <p className="font-mono text-[10px] sm:text-[11px] text-[#C9A35A] mb-1 sm:mb-1.5 truncate">
-            <span>{tour.offeringTag || tour.category}</span>
-            <span aria-hidden="true"> · </span>
-            <span className="text-[#8DA58A]">{tour.location}</span>
+          <p className="flex items-center gap-1.5 mb-1 sm:mb-1.5 min-w-0 truncate">
+            <span className="font-script text-[12px] sm:text-[13.5px] text-[#E5BE73] leading-none truncate">
+              {tour.offeringTag || tour.category}
+            </span>
+            <span aria-hidden="true" className="text-[#F4EFE5]/40 text-[10px]">
+              ·
+            </span>
+            <span className="font-sans text-[10px] sm:text-[11px] font-medium text-[#8DA58A] truncate">
+              {tour.location}
+            </span>
           </p>
 
           <h3
@@ -85,15 +91,26 @@ export function ExperienceCard({
           </p>
         </div>
 
-        <div className="pt-2 sm:pt-3 space-y-1 sm:space-y-2 bg-gradient-to-t from-white/[0.02] to-transparent">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] sm:text-[11px] text-[#F4EFE5]/65 tabular-nums">
-            <span>{tour.duration}</span>
-            <span aria-hidden="true">·</span>
-            <span>{tour.groupSize}</span>
+        <div className="pt-2 sm:pt-3 space-y-1.5 sm:space-y-2.5 bg-gradient-to-t from-white/[0.02] to-transparent">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-[10px] sm:text-[11.5px] font-medium text-[#F4EFE5]/78 tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C9A35A]" aria-hidden="true" />
+              {tour.duration}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C9A35A]" aria-hidden="true" />
+              {tour.groupSize}
+            </span>
+            {tour.difficulty ? (
+              <span className="hidden sm:inline-flex items-center gap-1 text-[#F4EFE5]/68">
+                <Compass className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#8DA58A]" aria-hidden="true" />
+                {tour.difficulty}
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-semibold text-[#FFFCF5] tabular-nums truncate">
+            <span className="font-price text-[13.5px] sm:text-[16px] font-semibold text-[#FFFCF5] truncate">
               {formatSafariPrice(tour.price, currency, tour.priceUnit)}
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium text-[#C9A35A] shrink-0">

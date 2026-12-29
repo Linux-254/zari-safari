@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Compass, Users } from 'lucide-react';
 import { TouchEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Tour } from '../lib/types';
@@ -119,8 +119,8 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
       <div
         className={
           pinScrollSpan > 0
-            ? 'sticky top-16 sm:top-20 lg:top-24 min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-5rem)] lg:min-h-[calc(100svh-6rem)] overflow-hidden flex flex-col justify-between py-4 sm:py-8'
-            : 'relative overflow-hidden py-9 md:py-16'
+            ? 'sticky top-16 sm:top-20 lg:top-24 min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-5rem)] lg:min-h-[calc(100svh-6rem)] overflow-hidden flex flex-col justify-start gap-4 sm:gap-5 pt-4 sm:pt-7 pb-14 sm:pb-20 md:pb-24'
+            : 'relative overflow-hidden flex flex-col gap-5 py-9 pb-14 md:py-16 md:pb-20'
         }
       >
         {/* Blurred atmospheric backdrop shifting with centered route + matching frosted wash */}
@@ -188,7 +188,7 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           aria-label="Scroll-driven Cover Flow route showcase"
-          className="relative z-10 h-[230px] sm:h-[335px] md:h-[360px] w-full flex items-center justify-center overflow-hidden select-none my-auto"
+          className="relative z-10 h-[220px] sm:h-[296px] md:h-[318px] w-full flex items-center justify-center overflow-hidden select-none"
           style={{ perspective: '1150px' }}
         >
           {flowTours.map((tour, idx) => {
@@ -241,8 +241,16 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
                   className="absolute inset-0 bg-gradient-to-t from-[#0B140E]/90 via-[#0B140E]/18 to-transparent"
                 />
                 <div className="absolute bottom-0 inset-x-0 p-3 sm:p-4">
-                  <p className="font-mono text-[9px] sm:text-[10px] text-[#C9A35A] truncate">
-                    {tour.offeringTag || tour.category} · {tour.duration}
+                  <p className="flex items-center gap-1.5 min-w-0 truncate mb-0.5">
+                    <span className="font-script text-[11px] sm:text-[13.5px] text-[#E5BE73] tracking-[0.015em] leading-none truncate">
+                      {tour.offeringTag || tour.category}
+                    </span>
+                    <span aria-hidden="true" className="text-[#F4EFE5]/45 text-[10px]">
+                      ·
+                    </span>
+                    <span className="font-sans text-[10px] sm:text-[11px] font-medium text-[#FBF7EE]/88 tabular-nums shrink-0">
+                      {tour.duration}
+                    </span>
                   </p>
                   <p className="font-display text-sm sm:text-xl text-[#FFFCF5] leading-snug line-clamp-2 mt-0.5">
                     {tour.name}
@@ -253,30 +261,67 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
           })}
         </div>
 
-        {/* Clean borderless route readout */}
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-8">
+        {/* Elevated frosted smoked-glass route readout */}
+        <div className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-8 -mt-1 sm:-mt-2">
           {activeTour ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 pt-1 sm:pt-2">
-              <div className="min-w-0">
-                <p className="font-mono text-[10px] sm:text-[11px] text-[#C9A35A] tabular-nums truncate">
-                  {String(activeIndex + 1).padStart(2, '0')} /{' '}
-                  {String(flowTours.length).padStart(2, '0')} · {activeTour.location}
-                </p>
-                <p className="text-xs sm:text-sm text-[#F4EFE5]/82 truncate mt-0.5 max-w-xl">
+            <div className="glass-surface rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-5">
+              <div className="min-w-0 space-y-1.5 flex-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-script text-sm sm:text-base text-[#E5BE73] leading-none">
+                    {activeTour.location}
+                  </span>
+                  <span className="hidden sm:inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[#FBF7EE]/85 tabular-nums">
+                    <Clock className="w-3.5 h-3.5 text-[#C9A35A]" aria-hidden="true" />
+                    {activeTour.duration}
+                  </span>
+                  <span className="hidden sm:inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[#FBF7EE]/85 tabular-nums">
+                    <Users className="w-3.5 h-3.5 text-[#C9A35A]" aria-hidden="true" />
+                    {activeTour.groupSize}
+                  </span>
+                  {activeTour.difficulty ? (
+                    <span className="hidden md:inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[#FBF7EE]/78">
+                      <Compass className="w-3.5 h-3.5 text-[#8DA58A]" aria-hidden="true" />
+                      {activeTour.difficulty}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="font-editorial text-xs sm:text-[14px] text-[#FBF7EE]/88 line-clamp-2 lg:line-clamp-1 max-w-2xl leading-relaxed">
                   {activeTour.summary}
                 </p>
+                <div className="flex sm:hidden flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-[#FBF7EE]/84 tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-[#C9A35A]" aria-hidden="true" />
+                    {activeTour.duration}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="w-3 h-3 text-[#C9A35A]" aria-hidden="true" />
+                    {activeTour.groupSize}
+                  </span>
+                  {activeTour.difficulty ? (
+                    <span className="inline-flex items-center gap-1 text-[#FBF7EE]/72">
+                      <Compass className="w-3 h-3 text-[#8DA58A]" aria-hidden="true" />
+                      {activeTour.difficulty}
+                    </span>
+                  ) : null}
+                </div>
               </div>
-              <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0">
-                <span className="font-mono text-[11px] sm:text-xs text-[#F4EFE5]/90 tabular-nums">
-                  {formatSafariPrice(
-                    activeTour.price,
-                    currency,
-                    activeTour.priceUnit
-                  )}
-                </span>
+
+              <div className="flex items-center justify-between lg:justify-end gap-4 sm:gap-5 pt-2.5 lg:pt-0 border-t border-white/10 lg:border-t-0 shrink-0">
+                <div className="lg:text-right">
+                  <p className="font-sans text-[10px] uppercase tracking-[0.14em] text-[#F4EFE5]/60 leading-none mb-0.5">
+                    {activeTour.price ? 'Starting rate' : 'Tailored quote'}
+                  </p>
+                  <p className="font-price text-base sm:text-xl font-semibold text-[#FFFCF5] leading-tight">
+                    {formatSafariPrice(
+                      activeTour.price,
+                      currency,
+                      activeTour.priceUnit
+                    )}
+                  </p>
+                </div>
                 <Link
                   to={`/tours/${activeTour.slug}`}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[38px] px-4 sm:px-5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs font-semibold hover:bg-[#C9A35A] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[42px] px-4 sm:px-5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs font-semibold hover:bg-[#C9A35A] transition-colors whitespace-nowrap"
                 >
                   Open route
                   <ArrowRight className="w-3.5 h-3.5" />

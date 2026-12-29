@@ -1,6 +1,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  Clock,
   Copy,
   Eye,
   EyeOff,
@@ -9,6 +10,7 @@ import {
   Search,
   Star,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
@@ -615,7 +617,7 @@ export function ToursManager({
                 value={form.price ?? ''}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
                 placeholder="Ksh 45,000"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono"
+                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-price text-base"
               />
             </label>
             <label className="space-y-1 text-sm">
@@ -910,7 +912,7 @@ export function ToursManager({
                   </div>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] text-[#B8613B] truncate">
+                      <span className="font-script text-sm text-[#9A4E2E] truncate leading-none">
                         {tour.offeringTag || tour.category}
                       </span>
                       <span
@@ -926,8 +928,17 @@ export function ToursManager({
                     <h3 className="font-display text-base text-[#122117] leading-snug line-clamp-2">
                       {tour.name}
                     </h3>
-                    <p className="font-mono text-[11px] text-[#1B2E1F]/65">
-                      {tour.duration} ·{' '}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-sans text-[11px] text-[#1B2E1F]/72 tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-[#9A4E2E]" aria-hidden="true" />
+                        {tour.duration}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3 h-3 text-[#9A4E2E]" aria-hidden="true" />
+                        {tour.groupSize}
+                      </span>
+                    </div>
+                    <p className="font-price text-sm font-semibold text-[#122117]">
                       {tour.price
                         ? `${tour.price}${tour.priceUnit ? ` / ${tour.priceUnit}` : ''}`
                         : 'Custom quote'}
@@ -1068,22 +1079,38 @@ export function ToursManager({
                     <td className="py-3.5 px-4 text-xs text-[#1B2E1F]/80">
                       <p className="font-medium">{tour.category}</p>
                       {tour.offeringTag ? (
-                        <p className="text-[11px] text-[#B8613B]">
+                        <p className="font-script text-[13px] text-[#9A4E2E] leading-tight">
                           {tour.offeringTag}
                         </p>
                       ) : null}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-[#1B2E1F]/80">
-                      {tour.duration} · {tour.groupSize}
+                    <td className="py-3.5 px-4 font-sans text-xs tabular-nums text-[#1B2E1F]/85">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[#9A4E2E]" aria-hidden="true" />
+                          {tour.duration}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[#1B2E1F]/70">
+                          <Users className="w-3.5 h-3.5 text-[#1B2E1F]/55" aria-hidden="true" />
+                          {tour.groupSize}
+                          {tour.difficulty ? ` · ${tour.difficulty}` : ''}
+                        </span>
+                      </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs tabular-nums">
+                    <td className="py-3.5 px-4 font-price text-sm font-semibold text-[#122117]">
                       {tour.price ? (
                         <span>
                           {tour.price}
-                          {tour.priceUnit ? ` / ${tour.priceUnit}` : ''}
+                          {tour.priceUnit ? (
+                            <span className="font-sans text-[11px] font-normal text-[#1B2E1F]/65">
+                              {` / ${tour.priceUnit}`}
+                            </span>
+                          ) : null}
                         </span>
                       ) : (
-                        'Custom quote'
+                        <span className="font-price italic font-medium text-[#1B2E1F]/65">
+                          Custom quote
+                        </span>
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-xs">

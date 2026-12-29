@@ -11,6 +11,10 @@
   --color-sage: #8DA58A;
 
   --font-display: "Playfair Display", Georgia, serif;
+  --font-editorial: "Lora", Georgia, serif;
+  --font-price: "Fraunces", Georgia, serif;
+  --font-journal: "Caveat", cursive;
+  --font-coast: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --font-script: "Kaushan Script", cursive;
   --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
@@ -39,6 +43,25 @@
 
   .font-script {
     font-family: var(--font-script);
+  }
+
+  .font-editorial {
+    font-family: var(--font-editorial);
+  }
+
+  .font-price {
+    font-family: var(--font-price);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+  }
+
+  .font-journal {
+    font-family: var(--font-journal);
+  }
+
+  .font-coast {
+    font-family: var(--font-coast);
   }
 
   .script-kicker {
