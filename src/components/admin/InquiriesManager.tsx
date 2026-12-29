@@ -111,7 +111,7 @@ export function InquiriesManager({
           {inquiries.map((inq) => {
             const currentStatus = statusDraft[inq.id] ?? inq.status;
             const currentNote = notesDraft[inq.id] ?? inq.adminNote ?? '';
-            const phoneDigits = (inq.contact || '').replace(/[^\d]/g, '');
+            const phoneDigits = (inq.phone || inq.contact || '').replace(/[^\d]/g, '');
             const replyUrl =
               phoneDigits.length >= 9
                 ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(
@@ -134,13 +134,34 @@ export function InquiriesManager({
                       {inq.name}
                     </h3>
                     <p className="text-sm text-[#1B2E1F]/80">
+                      {inq.tripType ? (
+                        <>
+                          <strong>Type:</strong> {inq.tripType} ·{' '}
+                        </>
+                      ) : null}
                       <strong>Route:</strong> {inq.interest} ·{' '}
-                      <strong>Timing:</strong> {inq.timing}
-                      {inq.groupSize ? ` · ${inq.groupSize}` : ''}
+                      <strong>Timing:</strong> {inq.preferredDate || inq.timing}
+                      {inq.travelersCount
+                        ? ` · ${inq.travelersCount} ${inq.travelersCount === 1 ? 'traveler' : 'travelers'}`
+                        : inq.groupSize
+                          ? ` · ${inq.groupSize}`
+                          : ''}
                     </p>
-                    {inq.contact ? (
+                    {inq.budgetRange || inq.stayStyle ? (
+                      <p className="text-xs text-[#1B2E1F]/78 font-price">
+                        {inq.budgetRange ? `Budget: ${inq.budgetRange}` : ''}
+                        {inq.budgetRange && inq.stayStyle ? ' · ' : ''}
+                        {inq.stayStyle ? `Stay: ${inq.stayStyle}` : ''}
+                      </p>
+                    ) : null}
+                    {inq.email || inq.phone || inq.contact ? (
                       <p className="font-mono text-xs text-[#1B2E1F]/75">
-                        Contact: {inq.contact}
+                        {inq.phone ? `Phone: ${inq.phone}` : ''}
+                        {inq.phone && inq.email ? ' · ' : ''}
+                        {inq.email ? `Email: ${inq.email}` : ''}
+                        {!inq.phone && !inq.email && inq.contact
+                          ? `Contact: ${inq.contact}`
+                          : ''}
                       </p>
                     ) : null}
                   </div>

@@ -58,40 +58,131 @@ export function TrustList() {
           </Link>
         </div>
 
-        {/* Same-tone frosted glass cards with subtle blurred photo depth underneath */}
+        {/* Asymmetric editorial bento layout: each pillar uses a distinct visual placement */}
         <div
-          className={`flex overflow-x-auto route-rail-scroll snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible reveal-stagger ${
+          className={`grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 reveal-stagger ${
             visible ? 'is-visible' : ''
           }`}
         >
-          {TRUST_PILLARS.map((pillar, idx) => (
-            <div
-              key={pillar.index}
-              className="relative overflow-hidden w-[74vw] shrink-0 snap-start sm:w-auto glass-surface glass-surface-interactive rounded-2xl p-4 sm:p-6 space-y-2 sm:space-y-2.5"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 overflow-hidden"
-              >
-                <VisualPlate
-                  imageKey={PILLAR_BACKGROUNDS[idx % PILLAR_BACKGROUNDS.length]}
-                  className="w-full h-full"
-                  imgClassName="scale-115 blur-lg opacity-32 saturate-120"
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#132419]/58 via-[#102016]/52 to-[#0B140E]/68" />
-              </div>
+          {TRUST_PILLARS.map((pillar, idx) => {
+            const bgKey = PILLAR_BACKGROUNDS[idx % PILLAR_BACKGROUNDS.length];
 
-              <span className="relative z-10 font-mono text-[11px] sm:text-xs text-[#C9A35A] tracking-wider tabular-nums block">
-                {pillar.index}
-              </span>
-              <h3 className="relative z-10 font-display text-base sm:text-xl text-[#FFFCF5]">
-                {pillar.title}
-              </h3>
-              <p className="relative z-10 text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/84">
-                {pillar.description}
-              </p>
-            </div>
-          ))}
+            // Pillar 01: Wide card, sharp framed image on the LEFT
+            if (idx === 0) {
+              return (
+                <article
+                  key={pillar.index}
+                  className="md:col-span-7 glass-surface glass-surface-interactive rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-12"
+                >
+                  <div className="sm:col-span-5 relative aspect-[16/10] sm:aspect-auto sm:min-h-[210px] overflow-hidden">
+                    <VisualPlate
+                      imageKey={bgKey}
+                      className="w-full h-full"
+                      imgClassName="transition-transform duration-500 ease-out hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="sm:col-span-7 p-5 sm:p-6 flex flex-col justify-center space-y-2">
+                    <span className="font-mono text-[11px] text-[#C9A35A] tracking-wider tabular-nums">
+                      {pillar.index}
+                    </span>
+                    <h3 className="font-display text-lg sm:text-2xl text-[#FFFCF5] leading-snug">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/84">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </article>
+              );
+            }
+
+            // Pillar 02: Compact card, visual placed on TOP
+            if (idx === 1) {
+              return (
+                <article
+                  key={pillar.index}
+                  className="md:col-span-5 glass-surface glass-surface-interactive rounded-2xl overflow-hidden flex flex-col"
+                >
+                  <div className="relative h-32 sm:h-36 overflow-hidden">
+                    <VisualPlate
+                      imageKey={bgKey}
+                      className="w-full h-full"
+                      imgClassName="transition-transform duration-500 ease-out hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="p-5 sm:p-6 space-y-1.5 flex-1">
+                    <span className="font-mono text-[11px] text-[#C9A35A] tracking-wider tabular-nums">
+                      {pillar.index}
+                    </span>
+                    <h3 className="font-display text-lg sm:text-xl text-[#FFFCF5] leading-snug">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/84">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </article>
+              );
+            }
+
+            // Pillar 03: Compact card, text first with visual anchored at the BOTTOM
+            if (idx === 2) {
+              return (
+                <article
+                  key={pillar.index}
+                  className="md:col-span-5 glass-surface glass-surface-interactive rounded-2xl overflow-hidden flex flex-col justify-between"
+                >
+                  <div className="p-5 sm:p-6 space-y-1.5">
+                    <span className="font-mono text-[11px] text-[#C9A35A] tracking-wider tabular-nums">
+                      {pillar.index}
+                    </span>
+                    <h3 className="font-display text-lg sm:text-xl text-[#FFFCF5] leading-snug">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/84">
+                      {pillar.description}
+                    </p>
+                  </div>
+                  <div className="px-4 pb-4">
+                    <div className="relative h-28 sm:h-32 rounded-xl overflow-hidden">
+                      <VisualPlate
+                        imageKey={bgKey}
+                        className="w-full h-full"
+                        imgClassName="transition-transform duration-500 ease-out hover:scale-[1.04]"
+                      />
+                    </div>
+                  </div>
+                </article>
+              );
+            }
+
+            // Pillar 04: Wide card, reversed split with visual placed on the RIGHT
+            return (
+              <article
+                key={pillar.index}
+                className="md:col-span-7 glass-surface glass-surface-interactive rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-12"
+              >
+                <div className="sm:col-span-7 p-5 sm:p-6 flex flex-col justify-center space-y-2 order-2 sm:order-1">
+                  <span className="font-mono text-[11px] text-[#C9A35A] tracking-wider tabular-nums">
+                    {pillar.index}
+                  </span>
+                  <h3 className="font-display text-lg sm:text-2xl text-[#FFFCF5] leading-snug">
+                    {pillar.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/84">
+                    {pillar.description}
+                  </p>
+                </div>
+                <div className="sm:col-span-5 relative aspect-[16/10] sm:aspect-auto sm:min-h-[210px] overflow-hidden order-1 sm:order-2">
+                  <VisualPlate
+                    imageKey={bgKey}
+                    className="w-full h-full"
+                    imgClassName="transition-transform duration-500 ease-out hover:scale-[1.04]"
+                  />
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

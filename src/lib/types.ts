@@ -134,6 +134,8 @@ export interface ScrapbookItem {
   frameRatio?: ScrapbookFrameRatio;
   imageKey: ImageKey;
   imageUrl?: string;
+  galleryUrls?: string[];
+  videoUrl?: string;
   published: boolean;
   sortOrder: number;
   updatedBy?: string;
@@ -145,9 +147,16 @@ export interface Inquiry {
   id: string;
   name: string;
   contact?: string;
+  email?: string;
+  phone?: string;
+  tripType?: string;
   interest: string;
   timing: string;
+  preferredDate?: string;
   groupSize?: string;
+  travelersCount?: number;
+  budgetRange?: string;
+  stayStyle?: string;
   notes?: string;
   source: InquirySource;
   status: InquiryStatus;

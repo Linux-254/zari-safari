@@ -14,6 +14,7 @@
   --font-editorial: "Lora", Georgia, serif;
   --font-price: "Fraunces", Georgia, serif;
   --font-journal: "Caveat", cursive;
+  --font-story: "Kalam", cursive;
   --font-coast: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --font-script: "Kaushan Script", cursive;
@@ -58,6 +59,10 @@
 
   .font-journal {
     font-family: var(--font-journal);
+  }
+
+  .font-story {
+    font-family: var(--font-story);
   }
 
   .font-coast {

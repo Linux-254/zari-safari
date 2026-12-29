@@ -405,6 +405,18 @@
           "type": "string",
           "maxLength": 140
         },
+        "email": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "tripType": {
+          "type": "string",
+          "maxLength": 80
+        },
         "interest": {
           "type": "string",
           "minLength": 2,
@@ -415,9 +427,24 @@
           "minLength": 2,
           "maxLength": 100
         },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 40
+        },
         "groupSize": {
           "type": "string",
           "maxLength": 40
+        },
+        "travelersCount": {
+          "type": "number"
+        },
+        "budgetRange": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "stayStyle": {
+          "type": "string",
+          "maxLength": 60
         },
         "notes": {
           "type": "string",
@@ -622,6 +649,20 @@
           ]
         },
         "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "galleryUrls": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^https://[^\\s]+$"
+          }
+        },
+        "videoUrl": {
           "type": "string",
           "maxLength": 500,
           "pattern": "^https://[^\\s]+$"

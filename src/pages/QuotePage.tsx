@@ -1,10 +1,30 @@
-import { ArrowUpRight, Check, CheckCircle2, Copy } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import {
+  ArrowUpRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Compass,
+  Copy,
+  Mail,
+  Minus,
+  Phone,
+  Plus,
+  User,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
 import { submitInquiry } from '../lib/cmsService';
+import {
+  BUDGET_RANGE_OPTIONS,
+  formatBudgetEstimateForGroup,
+  STAY_STYLE_OPTIONS,
+  TRIP_TYPE_OPTIONS,
+} from '../lib/planningOptions';
 import { PAYMENT_DETAILS } from '../lib/siteData';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { buildWhatsappMessage, buildWhatsappUrl } from '../lib/whatsapp';
@@ -13,12 +33,18 @@ export function QuotePage() {
   const { tours, destinations, settings } = useSite();
 
   const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [travelersCount, setTravelersCount] = useState(2);
+  const [tripType, setTripType] = useState('All');
   const [interest, setInterest] = useState(
     tours[0]?.name || 'Maasai Mara Big Five Safari'
   );
+  const [preferredDate, setPreferredDate] = useState('');
+  const [flexibleDates, setFlexibleDates] = useState(false);
   const [timing, setTiming] = useState('');
-  const [groupSize, setGroupSize] = useState('2 travelers');
+  const [budgetRange, setBudgetRange] = useState('');
+  const [stayStyle, setStayStyle] = useState('Flexible / Recommend best');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -27,6 +53,41 @@ export function QuotePage() {
     whatsappUrl: string;
     previewMessage: string;
   } | null>(null);
+
+  const filteredTours = useMemo(() => {
+    const selectedType = TRIP_TYPE_OPTIONS.find((opt) => opt.value === tripType);
+    if (!selectedType?.categoryMatch) return tours;
+    const matches = tours.filter((t) =>
+      selectedType.categoryMatch?.some(
+        (cat) => cat.toLowerCase() === t.category.toLowerCase()
+      )
+    );
+    return matches.length > 0 ? matches : tours;
+  }, [tours, tripType]);
+
+  const groupEstimateText = useMemo(
+    () => formatBudgetEstimateForGroup(budgetRange, travelersCount),
+    [budgetRange, travelersCount]
+  );
+
+  const handleSelectTripType = (nextType: string) => {
+    setTripType(nextType);
+    const selectedOpt = TRIP_TYPE_OPTIONS.find((opt) => opt.value === nextType);
+    if (nextType === 'Custom Itinerary') {
+      setInterest('Custom multi-stop East Africa itinerary');
+      return;
+    }
+    if (selectedOpt?.categoryMatch) {
+      const match = tours.find((t) =>
+        selectedOpt.categoryMatch?.some(
+          (cat) => cat.toLowerCase() === t.category.toLowerCase()
+        )
+      );
+      if (match) {
+        setInterest(match.name);
+      }
+    }
+  };
 
   const handleCopy = (label: string, value: string) => {
     if (navigator.clipboard?.writeText) {
@@ -48,19 +109,37 @@ export function QuotePage() {
     setError('');
 
     if (name.trim().length < 2) {
-      setError('Please provide your name.');
+      setError('Please provide your full name.');
       return;
     }
-    if (timing.trim().length < 2) {
-      setError('Please share an approximate travel window or month.');
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter a valid email address.');
       return;
     }
+    if (phone.trim().length < 7) {
+      setError('Please include a phone or WhatsApp number.');
+      return;
+    }
+    const count = Math.max(1, Math.min(50, Number(travelersCount) || 1));
+    const timingText = flexibleDates
+      ? timing.trim() || 'Flexible dates'
+      : preferredDate.trim() || timing.trim() || 'Flexible dates';
+    const groupSizeText = `${count} ${count === 1 ? 'traveler' : 'travelers'}`;
 
     const params = {
       name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      tripType: tripType !== 'All' ? tripType : undefined,
       interest: interest.trim(),
-      timing: timing.trim(),
-      groupSize: groupSize.trim(),
+      timing: timingText,
+      preferredDate: !flexibleDates && preferredDate ? preferredDate : undefined,
+      groupSize: groupSizeText,
+      budgetRange: budgetRange || undefined,
+      stayStyle:
+        stayStyle && stayStyle !== 'Flexible / Recommend best'
+          ? stayStyle
+          : undefined,
       notes: notes.trim(),
       whatsappNumber: settings.whatsappNumber,
     };
@@ -72,10 +151,17 @@ export function QuotePage() {
     try {
       await submitInquiry({
         name: params.name,
-        contact: contact.trim() || undefined,
+        contact: `${params.phone} · ${params.email}`,
+        email: params.email,
+        phone: params.phone,
+        tripType: params.tripType,
         interest: params.interest,
         timing: params.timing,
+        preferredDate: params.preferredDate,
         groupSize: params.groupSize,
+        travelersCount: count,
+        budgetRange: params.budgetRange,
+        stayStyle: params.stayStyle,
         notes: params.notes,
         source: 'quote-page',
       });
@@ -107,13 +193,14 @@ export function QuotePage() {
             items={[{ label: 'Home', to: '/' }, { label: 'Get a quote' }]}
           />
           <div className="max-w-2xl space-y-2 sm:space-y-4">
+            <p className="script-kicker">Plan Your Route</p>
             <h1 className="font-display text-2xl sm:text-5xl leading-tight">
-              Begin a planning conversation.
+              Tell us about your dream trip.
             </h1>
-            <p className="text-xs sm:text-base text-[#F4EFE5]/82 leading-relaxed">
-              No booking or payment happens in this form. We record your route
-              notes for our Mombasa team and hand you a ready-to-send WhatsApp
-              message for direct follow-up.
+            <p className="text-xs sm:text-base text-[#F4EFE5]/82 leading-relaxed font-editorial">
+              No booking or payment happens in this form. Share your travelers,
+              experience style, preferred dates, and budget estimate so our
+              Mombasa team can reply with a tailored WhatsApp quote.
             </p>
           </div>
         </div>
@@ -179,6 +266,15 @@ export function QuotePage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-1 pb-3 border-b border-white/10">
+                  <h2 className="font-display text-2xl sm:text-3xl text-[#FFFCF5]">
+                    Tell us about your dream trip
+                  </h2>
+                  <p className="font-coast text-xs text-[#F4EFE5]/65">
+                    Fields marked * help us prepare an accurate quote on the first reply.
+                  </p>
+                </div>
+
                 {error ? (
                   <p
                     role="alert"
@@ -188,115 +284,351 @@ export function QuotePage() {
                   </p>
                 ) : null}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Name & Email */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div className="space-y-1.5">
                     <label
                       htmlFor="quote-name"
-                      className="block text-xs font-medium text-[#F4EFE5]/85"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
                     >
-                      Your name
+                      Full name *
                     </label>
-                    <input
-                      id="quote-name"
-                      type="text"
-                      required
-                      maxLength={100}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Full name"
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                    />
+                    <div className="relative">
+                      <User
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      <input
+                        id="quote-name"
+                        type="text"
+                        required
+                        maxLength={100}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Jane Smith"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                      />
+                    </div>
                   </div>
                   <div className="space-y-1.5">
                     <label
-                      htmlFor="quote-contact"
-                      className="block text-xs font-medium text-[#F4EFE5]/85"
+                      htmlFor="quote-email"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
                     >
-                      Email or phone (optional)
+                      Email address *
                     </label>
-                    <input
-                      id="quote-contact"
-                      type="text"
-                      maxLength={140}
-                      value={contact}
-                      onChange={(e) => setContact(e.target.value)}
-                      placeholder="you@example.com or +254..."
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                    />
+                    <div className="relative">
+                      <Mail
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      <input
+                        id="quote-email"
+                        type="email"
+                        required
+                        maxLength={140}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="jane@example.com"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                      />
+                    </div>
                   </div>
                 </div>
 
+                {/* Phone / WhatsApp & Number of travelers */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="quote-phone"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                    >
+                      Phone / WhatsApp number *
+                    </label>
+                    <div className="relative">
+                      <Phone
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      <input
+                        id="quote-phone"
+                        type="tel"
+                        required
+                        maxLength={40}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+254 700 000 000"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="quote-travelers"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                    >
+                      Number of travelers *
+                    </label>
+                    <div className="flex items-center rounded-xl bg-white/[0.08] min-h-[46px] px-2">
+                      <Users
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#C9A35A]/80 ml-1.5 shrink-0"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Decrease travelers"
+                        onClick={() =>
+                          setTravelersCount((c) => Math.max(1, c - 1))
+                        }
+                        className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-[#F4EFE5]/75 hover:bg-white/[0.12] hover:text-[#FFFCF5] transition-colors ml-1 cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        id="quote-travelers"
+                        type="number"
+                        min={1}
+                        max={50}
+                        required
+                        value={travelersCount}
+                        onChange={(e) =>
+                          setTravelersCount(
+                            Math.max(1, Math.min(50, Number(e.target.value) || 1))
+                          )
+                        }
+                        className="flex-1 min-w-0 bg-transparent text-center font-price text-base font-semibold text-[#FFFCF5] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Increase travelers"
+                        onClick={() =>
+                          setTravelersCount((c) => Math.min(50, c + 1))
+                        }
+                        className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-[#F4EFE5]/75 hover:bg-white/[0.12] hover:text-[#FFFCF5] transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Experience Type Filter Chips */}
+                <div className="space-y-2">
+                  <p className="font-coast text-xs font-medium text-[#F4EFE5]/88">
+                    Experience type
+                  </p>
+                  <div
+                    role="group"
+                    aria-label="Filter by experience type"
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    {TRIP_TYPE_OPTIONS.map((opt) => {
+                      const active = tripType === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => handleSelectTripType(opt.value)}
+                          className={`min-h-[34px] px-3 py-1 rounded-full font-coast text-xs transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#C9A35A] text-[#0B140E] font-semibold'
+                              : 'bg-white/[0.07] text-[#F4EFE5]/78 hover:bg-white/[0.14] hover:text-[#FFFCF5]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Tour of Interest Dropdown */}
                 <div className="space-y-1.5">
                   <label
                     htmlFor="quote-interest"
-                    className="block text-xs font-medium text-[#F4EFE5]/85"
+                    className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
                   >
-                    Journey or destination interest
+                    Tour or destination of interest *
                   </label>
-                  <input
-                    id="quote-interest"
-                    type="text"
-                    list="quote-route-options"
-                    required
-                    maxLength={140}
-                    value={interest}
-                    onChange={(e) => setInterest(e.target.value)}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                  />
-                  <datalist id="quote-route-options">
-                    {tours.map((t) => (
-                      <option key={t.id} value={t.name} />
-                    ))}
-                    {destinations.map((d) => (
-                      <option key={d.id} value={`${d.name} (${d.country})`} />
-                    ))}
-                  </datalist>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="quote-timing"
-                      className="block text-xs font-medium text-[#F4EFE5]/85"
-                    >
-                      Approximate travel timing
-                    </label>
-                    <input
-                      id="quote-timing"
-                      type="text"
+                  <div className="relative">
+                    <Compass
+                      aria-hidden="true"
+                      className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    />
+                    <select
+                      id="quote-interest"
                       required
-                      maxLength={100}
-                      value={timing}
-                      onChange={(e) => setTiming(e.target.value)}
-                      placeholder="e.g. August 2027 or flexible"
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="quote-group"
-                      className="block text-xs font-medium text-[#F4EFE5]/85"
+                      value={interest}
+                      onChange={(e) => setInterest(e.target.value)}
+                      className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
                     >
-                      Travelers
-                    </label>
-                    <input
-                      id="quote-group"
-                      type="text"
-                      maxLength={40}
-                      value={groupSize}
-                      onChange={(e) => setGroupSize(e.target.value)}
-                      placeholder="e.g. 2 adults, 1 child"
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                    />
+                      <optgroup label="Tours & Experiences" className="bg-[#0E1B13] text-[#C9A35A]">
+                        {filteredTours.map((t) => (
+                          <option key={t.id} value={t.name} className="bg-[#0E1B13] text-[#FFFCF5]">
+                            {t.name} ({t.duration})
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Destinations" className="bg-[#0E1B13] text-[#C9A35A]">
+                        {destinations.map((d) => (
+                          <option
+                            key={d.id}
+                            value={`${d.name} (${d.country})`}
+                            className="bg-[#0E1B13] text-[#FFFCF5]"
+                          >
+                            {d.name} — {d.country}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Tailor-Made" className="bg-[#0E1B13] text-[#C9A35A]">
+                        <option
+                          value="Custom multi-stop East Africa itinerary"
+                          className="bg-[#0E1B13] text-[#FFFCF5]"
+                        >
+                          Custom multi-stop East Africa itinerary
+                        </option>
+                        <option
+                          value="Safari + Diani or Watamu coast combo"
+                          className="bg-[#0E1B13] text-[#FFFCF5]"
+                        >
+                          Safari + Diani or Watamu coast combo
+                        </option>
+                      </optgroup>
+                    </select>
                   </div>
                 </div>
 
+                {/* Preferred travel date & Estimated budget range */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor={flexibleDates ? 'quote-timing' : 'quote-date'}
+                        className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                      >
+                        {flexibleDates ? 'Approximate month / season' : 'Preferred travel date'}
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 font-coast text-[11px] text-[#E5BE73]/85 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={flexibleDates}
+                          onChange={(e) => setFlexibleDates(e.target.checked)}
+                          className="accent-[#C9A35A] rounded"
+                        />
+                        Flexible
+                      </label>
+                    </div>
+                    <div className="relative">
+                      <Calendar
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      {flexibleDates ? (
+                        <input
+                          id="quote-timing"
+                          type="text"
+                          maxLength={100}
+                          value={timing}
+                          onChange={(e) => setTiming(e.target.value)}
+                          placeholder="e.g. August 2027"
+                          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                        />
+                      ) : (
+                        <input
+                          id="quote-date"
+                          type="date"
+                          value={preferredDate}
+                          onChange={(e) => setPreferredDate(e.target.value)}
+                          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] [color-scheme:dark]"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="quote-budget"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                    >
+                      Estimated budget range
+                    </label>
+                    <div className="relative">
+                      <Wallet
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      <select
+                        id="quote-budget"
+                        value={budgetRange}
+                        onChange={(e) => setBudgetRange(e.target.value)}
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
+                      >
+                        <option value="" className="bg-[#0E1B13] text-[#F4EFE5]">
+                          Select a budget...
+                        </option>
+                        {BUDGET_RANGE_OPTIONS.map((opt) => (
+                          <option
+                            key={opt.value}
+                            value={opt.value}
+                            className="bg-[#0E1B13] text-[#FFFCF5]"
+                          >
+                            {opt.label} ({opt.kesLabel})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live rough planning estimate strip */}
+                {groupEstimateText ? (
+                  <div className="rounded-xl bg-[#C9A35A]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-coast text-xs text-[#F4EFE5]/85">
+                      Rough planning range:{' '}
+                      <strong className="font-price text-[#E5BE73] font-semibold">
+                        {groupEstimateText}
+                      </strong>
+                    </span>
+                    <span className="font-mono text-[10px] text-[#F4EFE5]/60">
+                      Final quote confirmed on WhatsApp
+                    </span>
+                  </div>
+                ) : null}
+
+                {/* Stay & Comfort Style */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="quote-stay-style"
+                    className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                  >
+                    Preferred stay style (optional)
+                  </label>
+                  <select
+                    id="quote-stay-style"
+                    value={stayStyle}
+                    onChange={(e) => setStayStyle(e.target.value)}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
+                  >
+                    {STAY_STYLE_OPTIONS.map((style) => (
+                      <option
+                        key={style}
+                        value={style}
+                        className="bg-[#0E1B13] text-[#FFFCF5]"
+                      >
+                        {style}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Notes */}
                 <div className="space-y-1.5">
                   <label
                     htmlFor="quote-notes"
-                    className="block text-xs font-medium text-[#F4EFE5]/85"
+                    className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
                   >
-                    Tell us what matters most (optional)
+                    Anything else we should know?
                   </label>
                   <textarea
                     id="quote-notes"
@@ -304,8 +636,8 @@ export function QuotePage() {
                     maxLength={1500}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Preferred pace, budget range, coast pairing, accessibility needs, or photography focus..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                    placeholder="Special requirements, accessibility needs, children's ages, coast pairing, or specific wildlife sightings you're hoping for..."
+                    className="w-full px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
                   />
                 </div>
 

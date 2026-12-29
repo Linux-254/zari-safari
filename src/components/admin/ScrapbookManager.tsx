@@ -5,7 +5,9 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Layers,
   Pencil,
+  Play,
   Plus,
   Search,
   Trash2,
@@ -66,6 +68,8 @@ const EMPTY_SHOT: Omit<ScrapbookItem, 'id' | 'createdAt' | 'updatedAt'> = {
   frameRatio: 'portrait',
   imageKey: 'mara-lion',
   imageUrl: '',
+  galleryUrls: [],
+  videoUrl: '',
   published: true,
   sortOrder: 10,
 };
@@ -151,6 +155,8 @@ export function ScrapbookManager({
       frameRatio: shot.frameRatio ?? 'portrait',
       imageKey: shot.imageKey,
       imageUrl: shot.imageUrl ?? '',
+      galleryUrls: (shot.galleryUrls ?? []).slice(0, 4),
+      videoUrl: shot.videoUrl ?? '',
       published: shot.published,
       sortOrder: shot.sortOrder,
     });
@@ -171,6 +177,8 @@ export function ScrapbookManager({
       frameRatio: shot.frameRatio ?? 'portrait',
       imageKey: shot.imageKey,
       imageUrl: shot.imageUrl ?? '',
+      galleryUrls: (shot.galleryUrls ?? []).slice(0, 4),
+      videoUrl: shot.videoUrl ?? '',
       published: false,
       sortOrder: nextIdx,
     });
@@ -251,14 +259,37 @@ export function ScrapbookManager({
       return;
     }
 
+    const rawExtras = (form.galleryUrls ?? []).map((u) => u.trim()).filter(Boolean);
+    if (rawExtras.length > 4) {
+      setError('Each scrapbook stack supports up to 5 photos total (1 cover + 4 extra).');
+      return;
+    }
+    const invalidExtra = rawExtras.find((u) => !/^https:\/\/[^\s]+$/i.test(u));
+    if (invalidExtra) {
+      setError('Every extra photo link must start with https:// and contain no spaces.');
+      return;
+    }
+
+    const cleanVideoUrl = (form.videoUrl ?? '').trim();
+    if (cleanVideoUrl && !/^https:\/\/[^\s]+$/i.test(cleanVideoUrl)) {
+      setError('Video link must start with https:// and contain no spaces.');
+      return;
+    }
+
+    const payloadShot = {
+      ...form,
+      imageUrl: cleanUrl || undefined,
+      galleryUrls: rawExtras.length > 0 ? rawExtras : undefined,
+      videoUrl: cleanVideoUrl || undefined,
+    };
+
     if (showcaseMode && onShowcaseChange) {
       const slug = slugify(form.slug || form.caption) || `roll-${Date.now()}`;
       const id = editingId || slug;
       const nextShot: ScrapbookItem = {
-        ...form,
+        ...payloadShot,
         id,
         slug,
-        imageUrl: cleanUrl || undefined,
       };
       const exists = items.some((item) => item.id === id);
       const nextList = exists
@@ -279,7 +310,7 @@ export function ScrapbookManager({
     setSaving(true);
     try {
       await saveScrapbookItem(
-        { ...form, imageUrl: cleanUrl || undefined },
+        payloadShot,
         editingId || undefined,
         adminUid
       );
@@ -512,11 +543,11 @@ export function ScrapbookManager({
                 </div>
               </div>
 
-              {/* Paste Your Own HTTPS Photo Link */}
-              <div className="space-y-1.5 text-sm bg-[#F4EFE5]/55 rounded-2xl p-3.5 border border-[#1B2E1F]/10">
+              {/* Photo Stack (up to 5 total) & Optional Video */}
+              <div className="space-y-3 text-sm bg-[#F4EFE5]/55 rounded-2xl p-3.5 border border-[#1B2E1F]/10">
                 <label className="block space-y-1">
                   <span className="font-medium">
-                    Paste Your Photo Web Link (optional https:// link)
+                    Photo 1 · Cover Web Link (optional https:// link)
                   </span>
                   <input
                     type="url"
@@ -527,8 +558,76 @@ export function ScrapbookManager({
                     className="w-full min-h-[42px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
                   />
                 </label>
+
+                <div className="space-y-2 pt-1 border-t border-[#1B2E1F]/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-[#B8613B]" />
+                      Stack up to 5 photos ({1 + (form.galleryUrls ?? []).length} of 5)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={(form.galleryUrls ?? []).length >= 4}
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          galleryUrls: [...(form.galleryUrls ?? []), ''],
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] disabled:opacity-40 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Add photo
+                    </button>
+                  </div>
+
+                  {(form.galleryUrls ?? []).map((url, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        maxLength={500}
+                        value={url}
+                        onChange={(e) => {
+                          const next = [...(form.galleryUrls ?? [])];
+                          next[idx] = e.target.value;
+                          setForm({ ...form, galleryUrls: next });
+                        }}
+                        placeholder={`Photo ${idx + 2} https:// link`}
+                        aria-label={`Extra photo ${idx + 2} web link`}
+                        className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (form.galleryUrls ?? []).filter((_, i) => i !== idx);
+                          setForm({ ...form, galleryUrls: next });
+                        }}
+                        aria-label={`Remove photo ${idx + 2}`}
+                        className="w-9 h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#B8613B]/10 text-[#8a3a1d] cursor-pointer shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <label className="block space-y-1 pt-2 border-t border-[#1B2E1F]/10">
+                  <span className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5">
+                    <Play className="w-3.5 h-3.5 text-[#B8613B]" />
+                    Optional Video Clip (https:// .mp4, YouTube, or Vimeo)
+                  </span>
+                  <input
+                    type="url"
+                    maxLength={500}
+                    value={form.videoUrl ?? ''}
+                    onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+                    placeholder="https://youtu.be/... or https://.../clip.mp4"
+                    className="w-full min-h-[38px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
+                  />
+                </label>
+
                 <p className="text-[11px] text-[#1B2E1F]/65">
-                  Leave empty to use one of the expedition photographs below.
+                  Leave Photo 1 empty to use an expedition photograph below.
                 </p>
               </div>
 
@@ -603,35 +702,71 @@ export function ScrapbookManager({
               <p className="font-mono text-[10px] uppercase tracking-wider text-[#1B2E1F]/60 mb-4">
                 Live Print Preview
               </p>
-              <div
-                className={`relative w-48 bg-[#FFFCF5] p-2.5 pb-4 shadow-[0_14px_28px_-10px_rgba(18,33,23,0.28)] border border-[#122117]/10 transition-transform ${previewTilt}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3.5 bg-[#E3C98B]/80 border border-[#122117]/10"
-                />
-                <div
-                  className={`relative w-full ${previewRatio} overflow-hidden bg-[#122117]`}
-                >
-                  <VisualPlate
-                    imageKey={form.imageKey}
-                    imageUrl={form.imageUrl}
-                    title={form.location || 'Preview'}
-                    className="w-full h-full"
-                  />
-                  <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] px-1.5 py-0.5 bg-[#0B140E]/70 text-[#F4EFE5]">
-                    {form.frameCode || '35MM'}
-                  </span>
-                </div>
-                <div className="pt-2 space-y-0.5">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#B8613B] truncate">
-                    {form.location || 'Location'}
-                  </p>
-                  <p className="font-display text-sm leading-snug text-[#122117] line-clamp-2">
-                    {form.caption || 'Write a short roll-camera memory here...'}
-                  </p>
-                </div>
-              </div>
+              {(() => {
+                const previewExtrasCount = (form.galleryUrls ?? []).filter((u) => u.trim()).length;
+                const previewStackTotal = 1 + previewExtrasCount;
+                const previewHasVideo = Boolean((form.videoUrl ?? '').trim());
+                return (
+                  <div className="relative w-48">
+                    {previewStackTotal >= 3 ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-[#E6DEC9] border border-[#122117]/10 -rotate-[5deg] translate-x-1.5 translate-y-2 shadow-sm"
+                      />
+                    ) : null}
+                    {previewStackTotal >= 2 || previewHasVideo ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-[#F3ECD9] border border-[#122117]/10 rotate-[3.5deg] -translate-x-1 translate-y-1.5 shadow-sm"
+                      />
+                    ) : null}
+                    <div
+                      className={`relative z-10 w-48 bg-[#FFFCF5] p-2.5 pb-4 shadow-[0_14px_28px_-10px_rgba(18,33,23,0.28)] border border-[#122117]/10 transition-transform ${previewTilt}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3.5 bg-[#E3C98B]/80 border border-[#122117]/10"
+                      />
+                      <div
+                        className={`relative w-full ${previewRatio} overflow-hidden bg-[#122117]`}
+                      >
+                        <VisualPlate
+                          imageKey={form.imageKey}
+                          imageUrl={form.imageUrl}
+                          title={form.location || 'Preview'}
+                          className="w-full h-full"
+                        />
+                        {previewStackTotal > 1 || previewHasVideo ? (
+                          <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+                            {previewStackTotal > 1 ? (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-[#FFFCF5] font-mono text-[9px] tabular-nums">
+                                <Layers className="w-2.5 h-2.5" />
+                                {previewStackTotal}
+                              </span>
+                            ) : null}
+                            {previewHasVideo ? (
+                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#C9A35A] text-[#0B140E]">
+                                <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] px-1.5 py-0.5 bg-[#0B140E]/70 text-[#F4EFE5]">
+                          {form.frameCode || '35MM'}
+                        </span>
+                      </div>
+                      <div className="pt-2 space-y-0.5">
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-[#B8613B] truncate">
+                          {form.location || 'Location'}
+                        </p>
+                        <p className="font-display text-sm leading-snug text-[#122117] line-clamp-2">
+                          {form.caption || 'Write a short roll-camera memory here...'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -671,13 +806,28 @@ export function ScrapbookManager({
                 className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-2xl p-4 flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start gap-3.5">
-                  <div className="w-20 h-24 rounded-xl overflow-hidden shrink-0 bg-[#122117] border border-[#1B2E1F]/12">
+                  <div className="relative w-20 h-24 rounded-xl overflow-hidden shrink-0 bg-[#122117] border border-[#1B2E1F]/12">
                     <VisualPlate
                       imageKey={shot.imageKey}
                       imageUrl={shot.imageUrl}
                       title={shot.location}
                       className="w-full h-full"
                     />
+                    {(shot.galleryUrls?.length ?? 0) > 0 || shot.videoUrl ? (
+                      <div className="absolute bottom-1 left-1 flex items-center gap-1">
+                        {(shot.galleryUrls?.length ?? 0) > 0 ? (
+                          <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/75 text-[#FFFCF5] font-mono text-[9px] tabular-nums">
+                            <Layers className="w-2.5 h-2.5" />
+                            {1 + (shot.galleryUrls?.length ?? 0)}
+                          </span>
+                        ) : null}
+                        {shot.videoUrl ? (
+                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#C9A35A] text-[#0B140E]">
+                            <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">

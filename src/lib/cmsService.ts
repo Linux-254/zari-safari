@@ -471,6 +471,23 @@ export async function saveScrapbookItem(
     payload.imageUrl = deleteField();
   }
 
+  const cleanGallery = (item.galleryUrls ?? [])
+    .map((url) => sanitizeOptionalStr(url, 500))
+    .filter((url): url is string => Boolean(url && /^https:\/\/[^\s]+$/i.test(url)))
+    .slice(0, 5);
+  if (cleanGallery.length > 0) {
+    payload.galleryUrls = cleanGallery;
+  } else if (existingId) {
+    payload.galleryUrls = deleteField();
+  }
+
+  const rawVideoUrl = sanitizeOptionalStr(item.videoUrl, 500);
+  if (rawVideoUrl && /^https:\/\/[^\s]+$/i.test(rawVideoUrl)) {
+    payload.videoUrl = rawVideoUrl;
+  } else if (existingId) {
+    payload.videoUrl = deleteField();
+  }
+
   try {
     const ref = doc(db, SCRAPBOOK_COLLECTION, docId);
     if (existingId) {
@@ -566,9 +583,16 @@ export async function saveSiteSettings(
 export interface CreateInquiryInput {
   name: string;
   contact?: string;
+  email?: string;
+  phone?: string;
+  tripType?: string;
   interest: string;
   timing: string;
+  preferredDate?: string;
   groupSize?: string;
+  travelersCount?: number;
+  budgetRange?: string;
+  stayStyle?: string;
   notes?: string;
   source: InquirySource;
 }
@@ -588,8 +612,29 @@ export async function submitInquiry(
 
   const contact = sanitizeOptionalStr(input.contact, 140);
   if (contact) payload.contact = contact;
+  const email = sanitizeOptionalStr(input.email, 140);
+  if (email) payload.email = email;
+  const phone = sanitizeOptionalStr(input.phone, 40);
+  if (phone) payload.phone = phone;
+  const tripType = sanitizeOptionalStr(input.tripType, 80);
+  if (tripType) payload.tripType = tripType;
+  const preferredDate = sanitizeOptionalStr(input.preferredDate, 40);
+  if (preferredDate) payload.preferredDate = preferredDate;
   const groupSize = sanitizeOptionalStr(input.groupSize, 40);
   if (groupSize) payload.groupSize = groupSize;
+  if (
+    typeof input.travelersCount === 'number' &&
+    Number.isFinite(input.travelersCount)
+  ) {
+    const count = Math.round(input.travelersCount);
+    if (count >= 1 && count <= 200) {
+      payload.travelersCount = count;
+    }
+  }
+  const budgetRange = sanitizeOptionalStr(input.budgetRange, 80);
+  if (budgetRange) payload.budgetRange = budgetRange;
+  const stayStyle = sanitizeOptionalStr(input.stayStyle, 60);
+  if (stayStyle) payload.stayStyle = stayStyle;
   const notes = sanitizeOptionalStr(input.notes, 1500);
   if (notes) payload.notes = notes;
 

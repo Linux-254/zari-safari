@@ -6,6 +6,7 @@ import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
 import { submitInquiry } from '../lib/cmsService';
 import { formatSafariPrice } from '../lib/currency';
+import { BUDGET_RANGE_OPTIONS } from '../lib/planningOptions';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { buildWhatsappUrl } from '../lib/whatsapp';
 
@@ -15,8 +16,11 @@ export function JourneyDetailPage() {
   const tour = tours.find((t) => t.slug === slug);
 
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [preferredDate, setPreferredDate] = useState('');
   const [timing, setTiming] = useState('');
-  const [groupSize, setGroupSize] = useState('2 travelers');
+  const [travelersCount, setTravelersCount] = useState(2);
+  const [budgetRange, setBudgetRange] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
@@ -58,17 +62,24 @@ export function JourneyDetailPage() {
   const handlePlanSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (name.trim().length < 2 || timing.trim().length < 2) {
-      setError('Please include your name and approximate travel timing.');
+    if (name.trim().length < 2) {
+      setError('Please include your name.');
       return;
     }
+    const count = Math.max(1, Math.min(50, Number(travelersCount) || 1));
+    const groupSizeText = `${count} ${count === 1 ? 'traveler' : 'travelers'}`;
+    const timingValue = preferredDate || timing.trim() || 'Flexible dates';
 
     const whatsappUrl = buildWhatsappUrl({
-      name,
+      name: name.trim(),
+      phone: phone.trim() || undefined,
+      tripType: tour.category,
       interest: tour.name,
-      timing,
-      groupSize,
-      notes,
+      preferredDate: preferredDate || undefined,
+      timing: timingValue,
+      groupSize: groupSizeText,
+      budgetRange: budgetRange || undefined,
+      notes: notes.trim(),
       whatsappNumber: settings.whatsappNumber,
     });
 
@@ -76,9 +87,15 @@ export function JourneyDetailPage() {
     try {
       await submitInquiry({
         name: name.trim(),
+        contact: phone.trim() || undefined,
+        phone: phone.trim() || undefined,
+        tripType: tour.category,
         interest: tour.name,
-        timing: timing.trim(),
-        groupSize: groupSize.trim(),
+        preferredDate: preferredDate || undefined,
+        timing: timingValue,
+        groupSize: groupSizeText,
+        travelersCount: count,
+        budgetRange: budgetRange || undefined,
         notes: notes.trim(),
         source: 'tour-detail',
       });
@@ -379,42 +396,109 @@ export function JourneyDetailPage() {
                   />
                 </div>
 
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="detail-phone"
+                    className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
+                  >
+                    Phone / WhatsApp (optional)
+                  </label>
+                  <input
+                    id="detail-phone"
+                    type="tel"
+                    maxLength={40}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+254 700 000 000"
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label
-                      htmlFor="detail-timing"
-                      className="block text-xs font-medium text-[#F4EFE5]/85"
+                      htmlFor="detail-date"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
                     >
-                      Approximate timing
+                      Preferred date
                     </label>
                     <input
-                      id="detail-timing"
-                      type="text"
-                      required
-                      maxLength={100}
-                      value={timing}
-                      onChange={(e) => setTiming(e.target.value)}
-                      placeholder="e.g. July 2027"
-                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                      id="detail-date"
+                      type="date"
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12] [color-scheme:dark]"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <label
                       htmlFor="detail-group"
-                      className="block text-xs font-medium text-[#F4EFE5]/85"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
                     >
-                      Group size
+                      Travelers
                     </label>
                     <input
                       id="detail-group"
-                      type="text"
-                      maxLength={40}
-                      value={groupSize}
-                      onChange={(e) => setGroupSize(e.target.value)}
-                      placeholder="2 travelers"
-                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={travelersCount}
+                      onChange={(e) =>
+                        setTravelersCount(
+                          Math.max(1, Math.min(50, Number(e.target.value) || 1))
+                        )
+                      }
+                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] font-price text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12]"
                     />
                   </div>
+                </div>
+
+                {!preferredDate ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="detail-timing"
+                      className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
+                    >
+                      Or approximate month
+                    </label>
+                    <input
+                      id="detail-timing"
+                      type="text"
+                      maxLength={100}
+                      value={timing}
+                      onChange={(e) => setTiming(e.target.value)}
+                      placeholder="e.g. July 2027 or flexible"
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                    />
+                  </div>
+                ) : null}
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="detail-budget"
+                    className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
+                  >
+                    Estimated budget range
+                  </label>
+                  <select
+                    id="detail-budget"
+                    value={budgetRange}
+                    onChange={(e) => setBudgetRange(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12] cursor-pointer"
+                  >
+                    <option value="" className="bg-[#0E1B13]">
+                      Select a budget...
+                    </option>
+                    {BUDGET_RANGE_OPTIONS.map((opt) => (
+                      <option
+                        key={opt.value}
+                        value={opt.value}
+                        className="bg-[#0E1B13] text-[#FFFCF5]"
+                      >
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="space-y-1.5">

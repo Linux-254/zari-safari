@@ -71,6 +71,14 @@ export function StoriesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-start">
             {stories.map((story, idx) => {
               const isOpen = expandedId === story.id;
+              const firstParagraph = story.body.split('\n\n')[0]?.trim() || '';
+              const conciseBody =
+                firstParagraph.length > 230
+                  ? `${firstParagraph
+                      .slice(0, 230)
+                      .replace(/\s+\S*$/, '')
+                      .trim()}...`
+                  : firstParagraph;
               return (
                 <article
                   key={story.id}
@@ -101,10 +109,8 @@ export function StoriesPage() {
                     </span>
                   </button>
 
-                  <div className="p-4 sm:p-6 space-y-2 sm:space-y-3">
+                  <div className="p-4 sm:p-6 space-y-2 sm:space-y-2.5">
                     <p className="font-mono text-[10px] sm:text-[11px] text-[#C9A35A] flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span>{String(idx + 1).padStart(2, '0')}</span>
-                      <span aria-hidden="true">·</span>
                       <span>{story.kicker || 'Field Notes'}</span>
                       {story.location ? (
                         <>
@@ -120,30 +126,28 @@ export function StoriesPage() {
                       ) : null}
                     </p>
 
-                    <h2 className="font-display text-xl sm:text-[1.75rem] text-[#FFFCF5] leading-snug">
+                    <h2 className="font-story text-2xl sm:text-[2rem] font-normal text-[#FFFCF5] leading-tight tracking-normal">
                       {story.title}
                     </h2>
 
-                    <p className="text-xs sm:text-sm text-[#F4EFE5]/78 leading-relaxed">
+                    <p className="font-story text-sm sm:text-[15px] text-[#F4EFE5]/84 leading-relaxed line-clamp-2">
                       {story.excerpt}
                     </p>
 
-                    {isOpen ? (
-                      <div className="pt-3 space-y-3 text-sm leading-[1.75] text-[#F4EFE5]/84">
-                        {story.body.split('\n\n').map((para, pIdx) => (
-                          <p key={pIdx}>{para}</p>
-                        ))}
-                      </div>
+                    {isOpen && conciseBody ? (
+                      <p className="pt-2 border-t border-white/10 font-story text-[15px] sm:text-base leading-relaxed text-[#F4EFE5]/90">
+                        {conciseBody}
+                      </p>
                     ) : null}
 
-                    <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setExpandedId(isOpen ? null : story.id)}
                         aria-expanded={isOpen}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFFCF5] hover:text-[#C9A35A] cursor-pointer"
                       >
-                        {isOpen ? 'Collapse dispatch' : 'Read full dispatch'}
+                        {isOpen ? 'Close note' : 'Read note'}
                         <ChevronDown
                           className={`w-3.5 h-3.5 transition-transform ${
                             isOpen ? 'rotate-180' : ''
@@ -155,7 +159,7 @@ export function StoriesPage() {
                         onClick={() => openPlanningDialog(story.location || story.title)}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#C9A35A] hover:text-[#FFFCF5] transition-colors cursor-pointer"
                       >
-                        Plan around {story.location || 'this story'}
+                        Plan {story.location || 'this trip'}
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     </div>

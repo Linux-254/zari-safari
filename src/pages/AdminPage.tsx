@@ -72,6 +72,7 @@ type DeskTab =
 interface AuthStatus {
   configured: boolean;
   claimed: boolean;
+  vercelEnv?: 'production' | 'preview' | 'development' | null;
 }
 
 const ROLE_ORDER: StaffRole[] = ['photographer', 'guide', 'concierge', 'manager'];
@@ -117,7 +118,7 @@ export function AdminPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submittingAuth, setSubmittingAuth] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [forceLoginMode, setForceLoginMode] = useState(false);
+  const [showSetupMode, setShowSetupMode] = useState(false);
 
   const isShowcaseMode = !staffRole;
   const [showcaseRole, setShowcaseRole] = useState<StaffRole>('manager');
@@ -344,7 +345,7 @@ export function AdminPage() {
     e.preventDefault();
     setAuthError('');
     const isClaimFlow = Boolean(
-      authStatus && !authStatus.configured && !authStatus.claimed && !forceLoginMode
+      authStatus && !authStatus.configured && !authStatus.claimed && showSetupMode
     );
 
     if (isClaimFlow) {
@@ -381,15 +382,31 @@ export function AdminPage() {
             payload.code === 'ALREADY_CLAIMED' ||
             payload.code === 'ENV_MANAGED')
         ) {
-          setAuthStatus({
+          setAuthStatus((prev) => ({
             configured: payload.code === 'ENV_MANAGED',
             claimed: true,
-          });
-          setForceLoginMode(true);
+            vercelEnv: prev?.vercelEnv ?? null,
+          }));
+          setShowSetupMode(false);
           setConfirmPasswordInput('');
           setAuthError(
             payload.error ||
               'A desk password is already set. Sign in below with that password.'
+          );
+          return;
+        }
+        if (
+          !isClaimFlow &&
+          (res.status === 409 || payload.code === 'NOT_CLAIMED')
+        ) {
+          setAuthStatus((prev) => ({
+            configured: false,
+            claimed: false,
+            vercelEnv: prev?.vercelEnv ?? null,
+          }));
+          setAuthError(
+            payload.error ||
+              'This server does not detect ADMIN_PASSWORD yet. Check Vercel Environment Variables and redeploy, or use temporary session setup below.'
           );
           return;
         }
@@ -398,12 +415,13 @@ export function AdminPage() {
       }
       setPasswordInput('');
       setConfirmPasswordInput('');
-      setForceLoginMode(false);
+      setShowSetupMode(false);
       setAdminToken(payload.token);
-      setAuthStatus({
-        configured: Boolean(authStatus?.configured),
+      setAuthStatus((prev) => ({
+        configured: Boolean(prev?.configured),
         claimed: true,
-      });
+        vercelEnv: prev?.vercelEnv ?? null,
+      }));
     } catch {
       setAuthError('Unable to reach authentication service. Please retry.');
     } finally {
@@ -523,11 +541,15 @@ export function AdminPage() {
   // Password Lock Gate
   if (!adminToken) {
     const isClaimFlow = Boolean(
-      authStatus && !authStatus.configured && !authStatus.claimed && !forceLoginMode
+      authStatus && !authStatus.configured && !authStatus.claimed && showSetupMode
     );
-    const canToggleToLogin = Boolean(
+    const canToggleSetup = Boolean(
       authStatus && !authStatus.configured && !authStatus.claimed
     );
+    const envScopeLabel = authStatus?.vercelEnv
+      ? authStatus.vercelEnv.charAt(0).toUpperCase() +
+        authStatus.vercelEnv.slice(1)
+      : 'Production';
     return (
       <div className="relative min-h-screen bg-[#0B140E] text-[#FFFCF5] pt-24 pb-16 px-4 sm:px-8 flex items-center justify-center overflow-hidden">
         <div
@@ -563,7 +585,7 @@ export function AdminPage() {
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
               <p className="text-xs sm:text-sm text-[#F4EFE5]/78 leading-relaxed">
                 {isClaimFlow
-                  ? 'No server ADMIN_PASSWORD secret is configured yet. Create a desk password for this session, or set ADMIN_PASSWORD in Vercel / Environment Variables.'
+                  ? 'Temporary session setup only — this resets when the server restarts. For a permanent password, set ADMIN_PASSWORD in Vercel and redeploy.'
                   : 'Enter your team password to unlock the Safari Desk.'}
               </p>
 
@@ -581,7 +603,7 @@ export function AdminPage() {
                   htmlFor="admin-password"
                   className="block font-mono text-[11px] text-[#C9A35A]"
                 >
-                  {isClaimFlow ? 'New desk password (min 8 characters)' : 'Admin password'}
+                  {isClaimFlow ? 'Temporary password (min 8 characters)' : 'Admin password'}
                 </label>
                 <div className="relative">
                   <KeyRound
@@ -619,7 +641,7 @@ export function AdminPage() {
                     htmlFor="admin-password-confirm"
                     className="block font-mono text-[11px] text-[#C9A35A]"
                   >
-                    Confirm password
+                    Confirm temporary password
                   </label>
                   <input
                     id="admin-password-confirm"
@@ -643,31 +665,34 @@ export function AdminPage() {
                 {submittingAuth
                   ? 'Verifying...'
                   : isClaimFlow
-                    ? 'Set Password & Unlock'
+                    ? 'Set Temporary Password'
                     : 'Unlock Safari Desk'}
               </button>
 
-              {canToggleToLogin ? (
+              {canToggleSetup ? (
                 <button
                   type="button"
                   onClick={() => {
                     setAuthError('');
                     setConfirmPasswordInput('');
-                    setForceLoginMode((prev) => !prev);
+                    setShowSetupMode((prev) => !prev);
                   }}
                   className="w-full text-center font-coast text-xs text-[#E5BE73]/85 hover:text-[#FFFCF5] transition-colors pt-1 cursor-pointer"
                 >
                   {isClaimFlow
-                    ? 'Already set a password? Sign in instead'
-                    : 'Need to complete first-run setup?'}
+                    ? 'Back to sign in'
+                    : 'No server password yet? Set a temporary session password'}
                 </button>
               ) : null}
 
-              {authStatus && !authStatus.configured && authStatus.claimed ? (
-                <p className="font-coast text-[11px] text-[#F4EFE5]/58 leading-relaxed text-center pt-1">
-                  For a permanent password across serverless restarts, add{' '}
-                  <span className="font-mono text-[#E5BE73]">ADMIN_PASSWORD</span>{' '}
-                  in Vercel Environment Variables and redeploy.
+              {authStatus && !authStatus.configured ? (
+                <p className="font-coast text-[11px] text-[#F4EFE5]/65 leading-relaxed text-center pt-1">
+                  This deployment is not receiving{' '}
+                  <span className="font-mono text-[#E5BE73]">ADMIN_PASSWORD</span>.
+                  In Vercel, confirm the exact key name (no{' '}
+                  <span className="font-mono">VITE_</span> prefix), check{' '}
+                  <span className="text-[#FFFCF5]">{envScopeLabel}</span>, and{' '}
+                  <span className="text-[#FFFCF5]">Redeploy</span>.
                 </p>
               ) : null}
             </form>

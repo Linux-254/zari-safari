@@ -64,9 +64,17 @@ function verifyScryptHash(password, stored) {
 
 export function getAuthStatus() {
   const envConfigured = getEnvPassword().length > 0;
+  const rawVercelEnv = (process.env.VERCEL_ENV ?? '').trim().toLowerCase();
+  const vercelEnv =
+    rawVercelEnv === 'production' ||
+    rawVercelEnv === 'preview' ||
+    rawVercelEnv === 'development'
+      ? rawVercelEnv
+      : null;
   return {
     configured: envConfigured,
     claimed: envConfigured || Boolean(store.claimedHash),
+    vercelEnv,
   };
 }
 

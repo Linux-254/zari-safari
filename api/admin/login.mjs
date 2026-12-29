@@ -39,7 +39,9 @@ export default function handler(req, res) {
 
   if (!status.claimed) {
     res.status(409).json({
-      error: 'No admin password is set yet. Complete first-run setup first.',
+      error:
+        'This server does not detect ADMIN_PASSWORD yet, and no session password is set on this instance.',
+      code: 'NOT_CLAIMED',
     });
     return;
   }

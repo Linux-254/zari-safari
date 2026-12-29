@@ -9,6 +9,8 @@ import { DEFAULT_TOUR_CATEGORIES, Tour } from '../lib/types';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 
 type SortMode = 'recommended' | 'price-asc' | 'rating-desc' | 'duration-asc';
+type DurationFilter = 'all' | 'short' | 'mid' | 'long';
+type BudgetFilter = 'all' | 'under-30k' | '30k-65k' | '65k-plus' | 'quote';
 
 function parseNumericPrice(price?: string | null): number {
   if (!price) return Number.POSITIVE_INFINITY;
@@ -25,6 +27,8 @@ export function JourneysPage() {
   const { tours, settings, currency, setCurrency, openPlanningDialog } = useSite();
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [durationFilter, setDurationFilter] = useState<DurationFilter>('all');
+  const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
 
   useDocumentMeta(
@@ -55,6 +59,29 @@ export function JourneysPage() {
     const q = searchQuery.trim().toLowerCase();
     const filtered = tours.filter((t) => {
       if (activeCategory !== 'All' && t.category !== activeCategory) return false;
+      if (durationFilter !== 'all') {
+        const d = parseDays(t.duration);
+        if (durationFilter === 'short' && d > 2) return false;
+        if (durationFilter === 'mid' && (d < 3 || d > 5)) return false;
+        if (durationFilter === 'long' && d < 6) return false;
+      }
+      if (budgetFilter !== 'all') {
+        const priceNum = parseNumericPrice(t.price);
+        if (budgetFilter === 'quote' && Number.isFinite(priceNum)) return false;
+        if (budgetFilter === 'under-30k' && priceNum >= 30000) return false;
+        if (
+          budgetFilter === '30k-65k' &&
+          (!Number.isFinite(priceNum) || priceNum < 30000 || priceNum > 65000)
+        ) {
+          return false;
+        }
+        if (
+          budgetFilter === '65k-plus' &&
+          (!Number.isFinite(priceNum) || priceNum <= 65000)
+        ) {
+          return false;
+        }
+      }
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -75,7 +102,7 @@ export function JourneysPage() {
       sorted.sort((a, b) => parseDays(a.duration) - parseDays(b.duration));
     }
     return sorted;
-  }, [tours, activeCategory, searchQuery, sortMode]);
+  }, [tours, activeCategory, searchQuery, durationFilter, budgetFilter, sortMode]);
 
   return (
     <div className="pt-16 sm:pt-20 lg:pt-24 bg-[#0B140E] text-[#F4EFE5]">
@@ -155,7 +182,38 @@ export function JourneysPage() {
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-2.5">
+                <label className="sr-only" htmlFor="journey-duration-filter">
+                  Filter by duration
+                </label>
+                <select
+                  id="journey-duration-filter"
+                  value={durationFilter}
+                  onChange={(e) => setDurationFilter(e.target.value as DurationFilter)}
+                  className="min-h-[38px] sm:min-h-[40px] px-3 rounded-xl glass-surface font-coast text-xs text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 cursor-pointer"
+                >
+                  <option value="all" className="bg-[#0E1B13]">Any duration</option>
+                  <option value="short" className="bg-[#0E1B13]">1–2 days</option>
+                  <option value="mid" className="bg-[#0E1B13]">3–5 days</option>
+                  <option value="long" className="bg-[#0E1B13]">6+ days</option>
+                </select>
+
+                <label className="sr-only" htmlFor="journey-budget-filter">
+                  Filter by starting budget
+                </label>
+                <select
+                  id="journey-budget-filter"
+                  value={budgetFilter}
+                  onChange={(e) => setBudgetFilter(e.target.value as BudgetFilter)}
+                  className="min-h-[38px] sm:min-h-[40px] px-3 rounded-xl glass-surface font-coast text-xs text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 cursor-pointer"
+                >
+                  <option value="all" className="bg-[#0E1B13]">Any budget</option>
+                  <option value="under-30k" className="bg-[#0E1B13]">Under KES 30K (~$230)</option>
+                  <option value="30k-65k" className="bg-[#0E1B13]">KES 30K–65K (~$230–500)</option>
+                  <option value="65k-plus" className="bg-[#0E1B13]">KES 65K+ (~$500+)</option>
+                  <option value="quote" className="bg-[#0E1B13]">Custom quote</option>
+                </select>
+
                 <div
                   role="group"
                   aria-label="Select currency"
@@ -208,6 +266,8 @@ export function JourneysPage() {
                 onClick={() => {
                   setActiveCategory('All');
                   setSearchQuery('');
+                  setDurationFilter('all');
+                  setBudgetFilter('all');
                 }}
                 className="min-h-[42px] px-6 py-2 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#C9A35A] transition-colors cursor-pointer"
               >

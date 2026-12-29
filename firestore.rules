@@ -222,7 +222,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'slug', 'caption', 'location', 'frameCode', 'categoryTag',
-        'tilt', 'frameRatio', 'imageKey', 'imageUrl',
+        'tilt', 'frameRatio', 'imageKey', 'imageUrl', 'galleryUrls', 'videoUrl',
         'published', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
       ]) &&
       data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
@@ -234,6 +234,8 @@ service cloud.firestore {
       (!('frameRatio' in data) || (data.frameRatio is string && data.frameRatio in ['portrait', 'square', 'landscape'])) &&
       isValidImageKey(data.imageKey) &&
       isOptionalHttpsUrl(data, 'imageUrl', 500) &&
+      isValidStringList(data, 'galleryUrls', 5) &&
+      isOptionalHttpsUrl(data, 'videoUrl', 500) &&
       data.published is bool &&
       data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
       data.updatedBy is string && data.updatedBy == request.auth.uid &&
@@ -247,14 +249,23 @@ service cloud.firestore {
         'name', 'interest', 'timing', 'source', 'status', 'createdAt', 'updatedAt'
       ]) &&
       data.keys().hasOnly([
-        'name', 'contact', 'interest', 'timing', 'groupSize',
-        'notes', 'source', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        'name', 'contact', 'email', 'phone', 'tripType', 'interest',
+        'timing', 'preferredDate', 'groupSize', 'travelersCount',
+        'budgetRange', 'stayStyle', 'notes', 'source', 'status',
+        'adminNote', 'createdAt', 'updatedAt'
       ]) &&
       data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
       isOptionalBoundedString(data, 'contact', 140) &&
+      isOptionalBoundedString(data, 'email', 140) &&
+      isOptionalBoundedString(data, 'phone', 40) &&
+      isOptionalBoundedString(data, 'tripType', 80) &&
       data.interest is string && data.interest.size() >= 2 && data.interest.size() <= 140 &&
       data.timing is string && data.timing.size() >= 2 && data.timing.size() <= 100 &&
+      isOptionalBoundedString(data, 'preferredDate', 40) &&
       isOptionalBoundedString(data, 'groupSize', 40) &&
+      (!('travelersCount' in data) || (data.travelersCount is number && data.travelersCount >= 1 && data.travelersCount <= 200)) &&
+      isOptionalBoundedString(data, 'budgetRange', 80) &&
+      isOptionalBoundedString(data, 'stayStyle', 60) &&
       isOptionalBoundedString(data, 'notes', 1500) &&
       data.source is string && data.source in ['dialog', 'quote-page', 'tour-detail'] &&
       data.status is string && data.status in ['new', 'contacted', 'quoted', 'archived'] &&
@@ -431,7 +442,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'slug', 'caption', 'location', 'frameCode', 'categoryTag',
-          'tilt', 'frameRatio', 'imageKey', 'imageUrl',
+          'tilt', 'frameRatio', 'imageKey', 'imageUrl', 'galleryUrls', 'videoUrl',
           'published', 'sortOrder', 'updatedBy', 'updatedAt'
         ]);
       allow delete: if isValidId(itemId) && isPhotographerOrManager();

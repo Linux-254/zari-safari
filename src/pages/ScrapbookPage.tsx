@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Layers, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { FilterTabBar } from '../components/FilterTabBar';
@@ -102,6 +102,75 @@ function resolveChapterTheme(categoryTag: string): ChapterTheme {
   };
 }
 
+function getValidStackExtras(shot: ScrapbookItem): string[] {
+  return (shot.galleryUrls ?? [])
+    .map((u) => u.trim())
+    .filter((u) => /^https:\/\/[^\s]+$/i.test(u))
+    .slice(0, 4);
+}
+
+function getValidVideoUrl(shot: ScrapbookItem): string | null {
+  const trimmed = shot.videoUrl?.trim();
+  if (!trimmed || !/^https:\/\/[^\s]+$/i.test(trimmed)) return null;
+  return trimmed;
+}
+
+function StackMediaBadges({
+  stackCount,
+  hasVideo,
+}: {
+  stackCount: number;
+  hasVideo: boolean;
+}) {
+  if (stackCount <= 1 && !hasVideo) return null;
+  return (
+    <div className="pointer-events-none absolute top-2 left-2 z-20 flex items-center gap-1">
+      {stackCount > 1 ? (
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-[#FFFCF5] font-mono text-[9px] tabular-nums">
+          <Layers className="w-2.5 h-2.5" />
+          {stackCount}
+        </span>
+      ) : null}
+      {hasVideo ? (
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#C9A35A] text-[#0B140E] shadow-xs">
+          <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function ScrapbookCardStackWrap({
+  stackCount,
+  hasVideo,
+  frameBgClass,
+  children,
+}: {
+  stackCount: number;
+  hasVideo: boolean;
+  frameBgClass: string;
+  children: React.ReactNode;
+}) {
+  const showTwo = stackCount >= 3 || (stackCount >= 2 && hasVideo);
+  const showOne = stackCount >= 2 || hasVideo;
+  if (!showOne) return <>{children}</>;
+  return (
+    <div className="relative w-full">
+      {showTwo ? (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 rounded-md ${frameBgClass} opacity-65 shadow-[0_14px_30px_rgba(0,0,0,0.42)] -rotate-[5deg] translate-x-1.5 translate-y-2`}
+        />
+      ) : null}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 rounded-md ${frameBgClass} opacity-85 shadow-[0_18px_36px_rgba(0,0,0,0.45)] rotate-[3.5deg] -translate-x-1 translate-y-1.5`}
+      />
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
+
 function ScrapbookMemoryCard({
   shot,
   themeKind,
@@ -116,9 +185,17 @@ function ScrapbookMemoryCard({
   const tiltClass = TILT_CLASSES[shot.tilt] ?? TILT_CLASSES['left-sm'];
   const ratioClass =
     RATIO_CLASSES[shot.frameRatio ?? 'portrait'] ?? RATIO_CLASSES.portrait;
+  const extras = getValidStackExtras(shot);
+  const stackCount = 1 + extras.length;
+  const hasVideo = Boolean(getValidVideoUrl(shot));
 
   if (themeKind === 'mountain') {
     return (
+      <ScrapbookCardStackWrap
+        stackCount={stackCount}
+        hasVideo={hasVideo}
+        frameBgClass="bg-[#1F2724]"
+      >
       <button
         type="button"
         onClick={onInspect}
@@ -145,6 +222,7 @@ function ScrapbookMemoryCard({
             className="w-full h-full"
             imgClassName="contrast-[1.08] saturate-[0.9] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
           />
+          <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
           <span className="pointer-events-none absolute bottom-1.5 left-1.5 font-mono text-[9px] tracking-wider px-1.5 py-0.5 bg-black/70 text-[#C9A35A] tabular-nums">
             {shot.frameCode || `EXP · #${String(index + 1).padStart(2, '0')}`}
           </span>
@@ -171,11 +249,17 @@ function ScrapbookMemoryCard({
           </p>
         </div>
       </button>
+      </ScrapbookCardStackWrap>
     );
   }
 
   if (themeKind === 'marine') {
     return (
+      <ScrapbookCardStackWrap
+        stackCount={stackCount}
+        hasVideo={hasVideo}
+        frameBgClass="bg-[#DFEAE8]"
+      >
       <button
         type="button"
         onClick={onInspect}
@@ -199,6 +283,7 @@ function ScrapbookMemoryCard({
             className="w-full h-full"
             imgClassName="saturate-[1.06] contrast-[1.03] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
           />
+          <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
           <span className="pointer-events-none absolute top-2 right-2 font-mono text-[9px] tracking-wider px-2 py-0.5 bg-[#08151B]/70 text-[#F2F5F4] tabular-nums">
             {shot.frameCode || `LOG · #${String(index + 1).padStart(2, '0')}`}
           </span>
@@ -213,11 +298,17 @@ function ScrapbookMemoryCard({
           </p>
         </div>
       </button>
+      </ScrapbookCardStackWrap>
     );
   }
 
   if (themeKind === 'coast') {
     return (
+      <ScrapbookCardStackWrap
+        stackCount={stackCount}
+        hasVideo={hasVideo}
+        frameBgClass="bg-[#ECE5D5]"
+      >
       <button
         type="button"
         onClick={onInspect}
@@ -232,6 +323,7 @@ function ScrapbookMemoryCard({
             className="w-full h-full"
             imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.05]"
           />
+          <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
           <span className="pointer-events-none absolute bottom-1.5 right-1.5 font-mono text-[9px] tracking-wider px-1.5 py-0.5 bg-[#091614]/65 text-[#FCF8F0] tabular-nums">
             {shot.frameCode || `COAST · #${String(index + 1).padStart(2, '0')}`}
           </span>
@@ -246,11 +338,17 @@ function ScrapbookMemoryCard({
           </p>
         </div>
       </button>
+      </ScrapbookCardStackWrap>
     );
   }
 
   // Default & Savanna ('safari' / 'folio') — Borderless pinned Polaroid print
   return (
+    <ScrapbookCardStackWrap
+      stackCount={stackCount}
+      hasVideo={hasVideo}
+      frameBgClass="bg-[#EDE4CF]"
+    >
     <button
       type="button"
       onClick={onInspect}
@@ -277,6 +375,7 @@ function ScrapbookMemoryCard({
           className="w-full h-full"
           imgClassName="sepia-[0.1] contrast-[1.05] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
         />
+        <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
         <span className="pointer-events-none absolute bottom-1.5 left-1.5 font-mono text-[9px] tracking-wider px-1.5 py-0.5 bg-[#110D08]/70 text-[#FAF5E8] tabular-nums">
           {shot.frameCode || `35MM · #${String(index + 1).padStart(2, '0')}`}
         </span>
@@ -291,6 +390,7 @@ function ScrapbookMemoryCard({
         </p>
       </div>
     </button>
+    </ScrapbookCardStackWrap>
   );
 }
 
@@ -338,14 +438,50 @@ export function ScrapbookPage() {
       ? 'serengeti'
       : resolveChapterTheme(activeFilter).backdropKey;
 
-  const openChapterLightbox = (items: ScrapbookItem[], startIdx: number) => {
+  const openCardLightbox = (items: ScrapbookItem[], startIdx: number) => {
+    const shot = items[startIdx];
+    const extras = shot ? getValidStackExtras(shot) : [];
+    const videoUrl = shot ? getValidVideoUrl(shot) : null;
+
+    if (shot && (extras.length > 0 || videoUrl)) {
+      const stackSlides: LightboxSlide[] = [
+        {
+          imageKey: shot.imageKey,
+          imageUrl: shot.imageUrl,
+          title: shot.location,
+          location: shot.frameCode || shot.categoryTag || 'Client Scrapbook',
+          caption: shot.caption,
+        },
+        ...extras.map((url, extraIdx) => ({
+          imageKey: shot.imageKey,
+          imageUrl: url,
+          title: shot.location,
+          location: shot.frameCode || shot.categoryTag || `Frame ${extraIdx + 2}`,
+          caption: shot.caption,
+        })),
+      ];
+      if (videoUrl) {
+        stackSlides.push({
+          imageKey: shot.imageKey,
+          imageUrl: shot.imageUrl,
+          videoUrl,
+          title: `${shot.location} · Video clip`,
+          location: shot.categoryTag || 'Client Scrapbook',
+          caption: shot.caption,
+        });
+      }
+      setLightboxSlides(stackSlides);
+      setLightboxIdx(0);
+      return;
+    }
+
     setLightboxSlides(
-      items.map((shot) => ({
-        imageKey: shot.imageKey,
-        imageUrl: shot.imageUrl,
-        title: shot.location,
-        location: shot.frameCode || shot.categoryTag || 'Client Scrapbook',
-        caption: shot.caption,
+      items.map((item) => ({
+        imageKey: item.imageKey,
+        imageUrl: item.imageUrl,
+        title: item.location,
+        location: item.frameCode || item.categoryTag || 'Client Scrapbook',
+        caption: item.caption,
       }))
     );
     setLightboxIdx(startIdx);
@@ -474,7 +610,7 @@ export function ScrapbookPage() {
                       shot={shot}
                       themeKind={theme.kind}
                       index={idx}
-                      onInspect={() => openChapterLightbox(items, idx)}
+                      onInspect={() => openCardLightbox(items, idx)}
                     />
                   </div>
                 ))}
