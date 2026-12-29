@@ -123,18 +123,18 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
             : 'relative overflow-hidden py-9 md:py-16'
         }
       >
-        {/* Blurred atmospheric backdrop shifting with centered route + gradient blend */}
+        {/* Blurred atmospheric backdrop shifting with centered route + matching frosted wash */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           {activeTour ? (
             <VisualPlate
               imageKey={activeTour.imageKey}
               imageUrl={activeTour.coverImageUrl}
               className="w-full h-full"
-              imgClassName="scale-125 blur-3xl opacity-45 saturate-125 transition-opacity duration-500"
+              imgClassName="scale-125 blur-3xl opacity-62 saturate-135 transition-opacity duration-500"
             />
           ) : null}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/82 via-[#122217]/55 to-[#0B140E]/92" />
-          <div className="absolute inset-x-0 bottom-20 h-32 bg-[radial-gradient(ellipse_at_center,rgba(201,163,90,0.14)_0%,transparent_68%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0D1A12]/62 via-[#132419]/42 to-[#0B140E]/76" />
+          <div className="absolute inset-x-0 bottom-20 h-36 bg-[radial-gradient(ellipse_at_center,rgba(201,163,90,0.16)_0%,transparent_68%)]" />
         </div>
 
         {/* Minimalist header */}
@@ -158,7 +158,7 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
                 onClick={() => scrollToCover(activeIndex - 1)}
                 disabled={activeIndex === 0}
                 aria-label="Previous journey cover"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-white/[0.08] backdrop-blur-xl text-[#FFFCF5] hover:bg-white/[0.18] disabled:opacity-25 transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-[#15281C]/58 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,252,245,0.14)] text-[#FFFCF5] hover:bg-[#1E3627]/78 disabled:opacity-25 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -167,13 +167,13 @@ export function CoverFlowShowcase({ tours, totalCount }: CoverFlowShowcaseProps)
                 onClick={() => scrollToCover(activeIndex + 1)}
                 disabled={activeIndex >= maxIdx}
                 aria-label="Next journey cover"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-white/[0.08] backdrop-blur-xl text-[#FFFCF5] hover:bg-white/[0.18] disabled:opacity-25 transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-[#15281C]/58 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,252,245,0.14)] text-[#FFFCF5] hover:bg-[#1E3627]/78 disabled:opacity-25 transition-colors cursor-pointer"
               >
                 <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
               <Link
                 to="/tours"
-                className="ml-0.5 sm:ml-1 inline-flex items-center gap-1.5 min-h-[34px] sm:min-h-[36px] px-3 sm:px-4 rounded-full bg-white/[0.08] backdrop-blur-xl text-[11px] sm:text-xs font-medium text-[#FFFCF5] hover:bg-[#FFFCF5] hover:text-[#0B140E] transition-colors whitespace-nowrap"
+                className="ml-0.5 sm:ml-1 inline-flex items-center gap-1.5 min-h-[34px] sm:min-h-[36px] px-3 sm:px-4 rounded-full bg-[#15281C]/58 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,252,245,0.14)] text-[11px] sm:text-xs font-medium text-[#FFFCF5] hover:bg-[#FFFCF5] hover:text-[#0B140E] transition-colors whitespace-nowrap"
               >
                 All {totalCount} routes
                 <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

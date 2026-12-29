@@ -89,14 +89,14 @@ export function DestinationRail() {
             : 'relative overflow-hidden py-8 sm:py-10 md:py-12'
         }
       >
-        {/* Blurred coastal horizon & gradient blend */}
+        {/* Blurred coastal horizon & matching frosted wash */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <VisualPlate
             imageKey="diani-aerial"
             className="w-full h-full"
-            imgClassName="scale-125 blur-3xl opacity-30 saturate-125"
+            imgClassName="scale-125 blur-3xl opacity-50 saturate-130"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/82 via-[#102117]/68 to-[#0B140E]/92" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0D1A12]/66 via-[#132419]/46 to-[#0B140E]/78" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-8">
@@ -118,7 +118,7 @@ export function DestinationRail() {
                 type="button"
                 onClick={() => nudgeVerticalScroll(-1)}
                 aria-label="Step back along places track"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-white/[0.08] backdrop-blur-xl text-[#FFFCF5] hover:bg-white/[0.18] transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-[#15281C]/58 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,252,245,0.14)] text-[#FFFCF5] hover:bg-[#1E3627]/78 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -126,13 +126,13 @@ export function DestinationRail() {
                 type="button"
                 onClick={() => nudgeVerticalScroll(1)}
                 aria-label="Step forward along places track"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-white/[0.08] backdrop-blur-xl text-[#FFFCF5] hover:bg-white/[0.18] transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center bg-[#15281C]/58 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,252,245,0.14)] text-[#FFFCF5] hover:bg-[#1E3627]/78 transition-colors cursor-pointer"
               >
                 <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
               <Link
                 to="/destinations"
-                className="ml-0.5 sm:ml-1 inline-flex items-center gap-1.5 min-h-[34px] sm:min-h-[36px] px-3 sm:px-4 rounded-full bg-white/[0.08] backdrop-blur-xl text-[11px] sm:text-xs font-medium text-[#FFFCF5] hover:bg-[#FFFCF5] hover:text-[#0B140E] transition-colors whitespace-nowrap"
+                className="ml-0.5 sm:ml-1 inline-flex items-center gap-1.5 min-h-[34px] sm:min-h-[36px] px-3 sm:px-4 rounded-full bg-[#15281C]/58 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,252,245,0.14)] text-[11px] sm:text-xs font-medium text-[#FFFCF5] hover:bg-[#FFFCF5] hover:text-[#0B140E] transition-colors whitespace-nowrap"
               >
                 All {destinations.length} places
                 <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

@@ -1,8 +1,16 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { TRUST_PILLARS } from '../lib/siteData';
+import { ImageKey } from '../lib/types';
 import { useScrollReveal } from '../lib/useScrollReveal';
 import { VisualPlate } from './VisualPlate';
+
+const PILLAR_BACKGROUNDS: ImageKey[] = [
+  'amboseli',
+  'mara-lion',
+  'mombasa-dhow',
+  'zanzibar',
+];
 
 export function TrustList() {
   const { ref, visible } = useScrollReveal<HTMLElement>();
@@ -15,7 +23,7 @@ export function TrustList() {
         visible ? 'is-visible' : ''
       }`}
     >
-      {/* Soft blurred Amboseli background & gradient blend */}
+      {/* Luminous blurred Amboseli background synchronized with same-tone frosted glass */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -23,9 +31,9 @@ export function TrustList() {
         <VisualPlate
           imageKey="amboseli"
           className="w-full h-full"
-          imgClassName="scale-125 blur-3xl opacity-28 saturate-125"
+          imgClassName="scale-125 blur-3xl opacity-58 saturate-130"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0E1912]/82 via-[#14251B]/72 to-[#0B140E]/94" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0D1A12]/62 via-[#14261A]/44 to-[#0B140E]/78" />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8">
@@ -50,24 +58,36 @@ export function TrustList() {
           </Link>
         </div>
 
-        {/* Sleek snap-horizontal strip on mobile, 4-column glass grid on desktop */}
+        {/* Same-tone frosted glass cards with subtle blurred photo depth underneath */}
         <div
           className={`flex overflow-x-auto route-rail-scroll snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible reveal-stagger ${
             visible ? 'is-visible' : ''
           }`}
         >
-          {TRUST_PILLARS.map((pillar) => (
+          {TRUST_PILLARS.map((pillar, idx) => (
             <div
               key={pillar.index}
-              className="w-[74vw] shrink-0 snap-start sm:w-auto glass-surface rounded-2xl p-4 sm:p-6 space-y-2 sm:space-y-2.5"
+              className="relative overflow-hidden w-[74vw] shrink-0 snap-start sm:w-auto glass-surface glass-surface-interactive rounded-2xl p-4 sm:p-6 space-y-2 sm:space-y-2.5"
             >
-              <span className="font-mono text-[11px] sm:text-xs text-[#C9A35A] tabular-nums block">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden"
+              >
+                <VisualPlate
+                  imageKey={PILLAR_BACKGROUNDS[idx % PILLAR_BACKGROUNDS.length]}
+                  className="w-full h-full"
+                  imgClassName="scale-125 blur-2xl opacity-32 saturate-125"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#132419]/58 via-[#102016]/52 to-[#0B140E]/68" />
+              </div>
+
+              <span className="relative z-10 font-mono text-[11px] sm:text-xs text-[#C9A35A] tracking-wider tabular-nums block">
                 {pillar.index}
               </span>
-              <h3 className="font-display text-base sm:text-xl text-[#FFFCF5]">
+              <h3 className="relative z-10 font-display text-base sm:text-xl text-[#FFFCF5]">
                 {pillar.title}
               </h3>
-              <p className="text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/76">
+              <p className="relative z-10 text-xs sm:text-sm leading-relaxed text-[#F4EFE5]/84">
                 {pillar.description}
               </p>
             </div>
