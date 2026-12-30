@@ -1,25 +1,70 @@
-import { ArrowUpRight, ChevronDown, Maximize2 } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Maximize2, Play } from 'lucide-react';
 import { useState } from 'react';
+import {
+  AmbientVideoBackdrop,
+  AmbientVideoSource,
+} from '../components/AmbientVideoBackdrop';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ParallaxWindowGallery } from '../components/ParallaxWindowGallery';
 import { LightboxSlide, PhotoLightbox } from '../components/PhotoLightbox';
 import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
+import { MEDIA_ASSETS } from '../lib/media';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
+
+const STORIES_HERO_VIDEOS: AmbientVideoSource[] = [
+  {
+    src: '/videos/hero-kenya-dirt-road.mp4',
+    poster: '/videos/posters/hero-kenya-dirt-road.jpg',
+  },
+  {
+    src: '/videos/safari-cruiser-dirt-road.mp4',
+    poster: '/videos/posters/hero-kenya-elephants.jpg',
+  },
+  {
+    src: '/videos/hero-buffalo-migration.mp4',
+    poster: '/videos/posters/hero-buffalo-migration.jpg',
+  },
+];
+
+const STORIES_GRID_VIDEOS: AmbientVideoSource[] = [
+  {
+    src: '/videos/safari-cruiser-dirt-road.mp4',
+    poster: '/videos/posters/hero-kenya-dirt-road.jpg',
+  },
+  {
+    src: '/videos/hero-kenya-leopard.mp4',
+    poster: '/videos/posters/hero-kenya-leopard.jpg',
+  },
+];
+
+function isDirectMp4Url(url?: string): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  return (
+    /^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm|mov|m4v)$/i.test(trimmed) ||
+    (/^https:\/\/[^\s]+$/i.test(trimmed) && /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(trimmed))
+  );
+}
 
 export function StoriesPage() {
   const { stories, openPlanningDialog } = useSite();
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(stories[0]?.id ?? null);
+  const [allowMotion] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
 
   useDocumentMeta(
     'Field Stories — Zane Malik Safaris',
-    'Documentary dispatches from Samburu riverbeds, Maasai Mara mornings, Mount Kilimanjaro ridges, and Mombasa harbor sails.'
+    'Documentary dispatches and safari cruiser rides from Maasai Mara buffalo crossings, Amboseli dirt tracks, Samburu riverbeds, and Mombasa harbor sails.'
   );
 
   const slides: LightboxSlide[] = stories.map((s) => ({
     imageKey: s.imageKey,
     imageUrl: s.coverImageUrl,
+    videoUrl: s.videoUrl,
     title: s.title,
     location: s.location,
     caption: s.excerpt,
@@ -27,29 +72,27 @@ export function StoriesPage() {
 
   return (
     <div className="pt-16 sm:pt-20 lg:pt-24 bg-[#0B140E] text-[#F4EFE5]">
-      <section className="relative bg-[#0B140E] text-[#FFFCF5] py-6 sm:py-10 md:py-14 overflow-hidden">
-        <div aria-hidden="true" className="absolute inset-0">
-          <VisualPlate
-            imageKey="kilimanjaro"
-            eager
-            className="w-full h-full"
-            imgClassName="animate-ken-burns-slow opacity-55"
-          />
-        </div>
+      <section className="relative bg-[#0B140E] text-[#FFFCF5] min-h-[34svh] sm:min-h-[44svh] flex items-end py-8 sm:py-12 md:py-16 overflow-hidden">
+        <AmbientVideoBackdrop
+          videos={STORIES_HERO_VIDEOS}
+          intervalMs={9000}
+          className="absolute inset-0"
+          mediaClassName="opacity-70"
+        />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0B140E]/92 via-[#0B140E]/58 to-[#0B140E]/75"
+          className="absolute inset-0 z-10 bg-gradient-to-t from-[#0B140E]/92 via-[#0B140E]/52 to-[#0B140E]/68"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Stories' }]} />
           <div className="max-w-3xl space-y-1.5 sm:space-y-2.5">
             <h1 className="font-display text-2xl sm:text-4xl md:text-5xl leading-tight">
               Field Journal Dispatches
             </h1>
-            <p className="text-xs sm:text-sm md:text-base text-[#F4EFE5]/84 leading-relaxed">
-              Short observations from the ground: light, pacing, terrain, and the
-              details that shape a day outside.
+            <p className="text-xs sm:text-sm md:text-base text-[#F4EFE5]/88 leading-relaxed">
+              On the cruiser along red dirt tracks, buffalo crossings at dawn, and
+              the quiet details that shape a real day in the bush.
             </p>
           </div>
         </div>
@@ -59,18 +102,22 @@ export function StoriesPage() {
 
       <section className="relative -mt-4 sm:-mt-6 rounded-t-[1.5rem] sm:rounded-t-[2rem] overflow-hidden bg-[#0E1912] text-[#F4EFE5] z-20 shadow-[0_-22px_55px_rgba(0,0,0,0.45)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <VisualPlate
-            imageKey="serengeti"
-            className="w-full h-full"
-            imgClassName="scale-125 blur-3xl opacity-26 saturate-125"
+          <AmbientVideoBackdrop
+            videos={STORIES_GRID_VIDEOS}
+            intervalMs={10500}
+            className="absolute inset-0"
+            mediaClassName="scale-110 blur-xl opacity-36 saturate-125"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0E1912]/82 via-[#122218]/72 to-[#0B140E]/94" />
+          <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#0E1912]/84 via-[#122218]/74 to-[#0B140E]/94" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12 md:py-16">
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12 md:py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-start">
             {stories.map((story, idx) => {
               const isOpen = expandedId === story.id;
+              const hasDirectVideo = isDirectMp4Url(story.videoUrl);
+              const posterSrc =
+                story.coverImageUrl || MEDIA_ASSETS[story.imageKey]?.src;
               const firstParagraph = story.body.split('\n\n')[0]?.trim() || '';
               const conciseBody =
                 firstParagraph.length > 230
@@ -87,16 +134,33 @@ export function StoriesPage() {
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(idx)}
-                    aria-label={`View ${story.title} photograph fullscreen`}
-                    className="group relative block w-full aspect-[21/9] sm:aspect-[16/9] overflow-hidden cursor-pointer text-left"
+                    aria-label={
+                      hasDirectVideo
+                        ? `Play ${story.title} safari reel fullscreen`
+                        : `View ${story.title} photograph fullscreen`
+                    }
+                    className="group relative block w-full aspect-[21/9] sm:aspect-[16/9] overflow-hidden cursor-pointer text-left bg-[#0B140E]"
                   >
-                    <VisualPlate
-                      imageKey={story.imageKey}
-                      imageUrl={story.coverImageUrl}
-                      title={story.title}
-                      className="w-full h-full"
-                      imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    />
+                    {hasDirectVideo && allowMotion ? (
+                      <video
+                        src={story.videoUrl}
+                        poster={posterSrc}
+                        muted
+                        loop
+                        playsInline
+                        autoPlay
+                        preload="metadata"
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <VisualPlate
+                        imageKey={story.imageKey}
+                        imageUrl={story.coverImageUrl}
+                        title={story.title}
+                        className="w-full h-full"
+                        imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    )}
                     <div
                       aria-hidden="true"
                       className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B140E]/65 to-transparent"
@@ -105,7 +169,11 @@ export function StoriesPage() {
                       aria-hidden="true"
                       className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/45 backdrop-blur-md text-[#FFFCF5] inline-flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity"
                     >
-                      <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      {hasDirectVideo ? (
+                        <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current ml-0.5" />
+                      ) : (
+                        <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      )}
                     </span>
                   </button>
 

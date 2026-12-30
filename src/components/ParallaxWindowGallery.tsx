@@ -15,6 +15,20 @@ interface WindowSlide {
 
 const WINDOW_SLIDES: WindowSlide[] = [
   {
+    imageKey: 'dirt-road-ride',
+    title: '4x4 Cruiser on the Dirt Track',
+    location: 'Maasai Mara, Kenya',
+    caption: 'Pop-top roof open as guests stand for morning sightings along the red-earth game track.',
+    coordinates: '1.4061° S · 35.0169° E',
+  },
+  {
+    imageKey: 'buffalo-migration',
+    title: 'Buffalo Herd at Crossing Pace',
+    location: 'Serengeti & Mara Corridor',
+    caption: 'Heavy ochre dust rising behind a migrating cape buffalo herd bound for river pasture.',
+    coordinates: '1.4824° S · 35.0412° E',
+  },
+  {
     imageKey: 'mara-lion',
     title: 'First Light in the Mara',
     location: 'Maasai Mara, Kenya',

@@ -83,6 +83,10 @@ service cloud.firestore {
         'tsavo-red',
         'zanzibar',
         'cape-peninsula',
+        'buffalo-migration',
+        'safari-cruiser',
+        'dirt-road-ride',
+        'safari-ride',
         'topo-cape',
         'topo-coast',
         'topo-peak',
@@ -99,6 +103,31 @@ service cloud.firestore {
         data[field] is string &&
         data[field].size() <= maxLen &&
         (data[field].size() == 0 || data[field].matches('^https://[^\\s]+$'))
+      );
+    }
+
+    function isOptionalMediaUrl(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= maxLen &&
+        (
+          data[field].size() == 0 ||
+          data[field].matches('^https://[^\\s]+$') ||
+          data[field].matches('^/videos/[a-zA-Z0-9_\\-]+\\.(mp4|webm)$')
+        )
+      );
+    }
+
+    function isOptionalImageUrl(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= maxLen &&
+        (
+          data[field].size() == 0 ||
+          data[field].matches('^https://[^\\s]+$') ||
+          data[field].matches('^/images/[a-zA-Z0-9_\\-]+(/[a-zA-Z0-9_\\-]+)*\\.(jpg|jpeg|png|webp)$') ||
+          data[field].matches('^/videos/posters/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$')
+        )
       );
     }
 
@@ -195,7 +224,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'slug', 'title', 'kicker', 'location', 'readTime',
-        'excerpt', 'body', 'imageKey', 'coverImageUrl', 'published', 'sortOrder',
+        'excerpt', 'body', 'imageKey', 'coverImageUrl', 'videoUrl', 'published', 'sortOrder',
         'updatedBy', 'createdAt', 'updatedAt'
       ]) &&
       data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
@@ -207,6 +236,7 @@ service cloud.firestore {
       data.body is string && data.body.size() >= 20 && data.body.size() <= 4000 &&
       isValidImageKey(data.imageKey) &&
       isOptionalHttpsUrl(data, 'coverImageUrl', 500) &&
+      isOptionalMediaUrl(data, 'videoUrl', 500) &&
       data.published is bool &&
       data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
       data.updatedBy is string && data.updatedBy == request.auth.uid &&
@@ -233,9 +263,9 @@ service cloud.firestore {
       data.tilt is string && data.tilt in ['left-lg', 'left-sm', 'right-sm', 'right-lg'] &&
       (!('frameRatio' in data) || (data.frameRatio is string && data.frameRatio in ['portrait', 'square', 'landscape'])) &&
       isValidImageKey(data.imageKey) &&
-      isOptionalHttpsUrl(data, 'imageUrl', 500) &&
+      isOptionalImageUrl(data, 'imageUrl', 500) &&
       isValidStringList(data, 'galleryUrls', 5) &&
-      isOptionalHttpsUrl(data, 'videoUrl', 500) &&
+      isOptionalMediaUrl(data, 'videoUrl', 500) &&
       data.published is bool &&
       data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
       data.updatedBy is string && data.updatedBy == request.auth.uid &&
@@ -281,7 +311,8 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'brandName', 'heroHeadline', 'heroContext', 'heroSubline',
-        'whatsappNumber', 'email', 'locationText', 'businessHours', 'tiktokUrl',
+        'whatsappNumber', 'email', 'locationText', 'businessHours',
+        'tiktokUrl', 'instagramUrl', 'facebookUrl', 'youtubeUrl', 'xUrl', 'linkedinUrl',
         'responsePromise', 'customCategories', 'updatedBy', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80 &&
@@ -292,7 +323,12 @@ service cloud.firestore {
       isOptionalBoundedString(data, 'email', 120) &&
       isOptionalBoundedString(data, 'locationText', 160) &&
       isOptionalBoundedString(data, 'businessHours', 120) &&
-      isOptionalBoundedString(data, 'tiktokUrl', 240) &&
+      isOptionalHttpsUrl(data, 'tiktokUrl', 240) &&
+      isOptionalHttpsUrl(data, 'instagramUrl', 240) &&
+      isOptionalHttpsUrl(data, 'facebookUrl', 240) &&
+      isOptionalHttpsUrl(data, 'youtubeUrl', 240) &&
+      isOptionalHttpsUrl(data, 'xUrl', 240) &&
+      isOptionalHttpsUrl(data, 'linkedinUrl', 240) &&
       isOptionalBoundedString(data, 'responsePromise', 180) &&
       isValidStringList(data, 'customCategories', 20) &&
       data.updatedBy is string && data.updatedBy == request.auth.uid &&
@@ -419,7 +455,7 @@ service cloud.firestore {
         && (
           (isGuideOrManager() && incoming().diff(existing()).affectedKeys().hasOnly([
             'slug', 'title', 'kicker', 'location', 'readTime',
-            'excerpt', 'body', 'imageKey', 'coverImageUrl', 'published', 'sortOrder',
+            'excerpt', 'body', 'imageKey', 'coverImageUrl', 'videoUrl', 'published', 'sortOrder',
             'updatedBy', 'updatedAt'
           ]))
           ||
@@ -458,7 +494,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'brandName', 'heroHeadline', 'heroContext', 'heroSubline',
-          'whatsappNumber', 'email', 'locationText', 'businessHours', 'tiktokUrl',
+          'whatsappNumber', 'email', 'locationText', 'businessHours',
+          'tiktokUrl', 'instagramUrl', 'facebookUrl', 'youtubeUrl', 'xUrl', 'linkedinUrl',
           'responsePromise', 'customCategories', 'updatedBy', 'updatedAt'
         ]);
       allow delete: if isValidId(settingId) && isManager();

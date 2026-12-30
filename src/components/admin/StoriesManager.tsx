@@ -25,6 +25,7 @@ const EMPTY_STORY: Omit<Story, 'id' | 'createdAt' | 'updatedAt'> = {
   body: '',
   imageKey: 'samburu-elephants',
   coverImageUrl: '',
+  videoUrl: '',
   published: true,
   sortOrder: 10,
 };
@@ -87,6 +88,7 @@ export function StoriesManager({
       body: story.body,
       imageKey: story.imageKey,
       coverImageUrl: story.coverImageUrl ?? '',
+      videoUrl: story.videoUrl ?? '',
       published: story.published,
       sortOrder: story.sortOrder,
     });
@@ -102,14 +104,29 @@ export function StoriesManager({
       return;
     }
 
+    const cleanVideoUrl = (form.videoUrl ?? '').trim();
+    if (
+      cleanVideoUrl &&
+      !/^https:\/\/[^\s]+$/i.test(cleanVideoUrl) &&
+      !/^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm)$/i.test(cleanVideoUrl)
+    ) {
+      setError('Video link must start with https:// or /videos/... (.mp4 or .webm).');
+      return;
+    }
+
+    const payloadStory = {
+      ...form,
+      coverImageUrl: form.coverImageUrl?.trim() || undefined,
+      videoUrl: cleanVideoUrl || undefined,
+    };
+
     if (showcaseMode && onShowcaseChange) {
       const slug = slugify(form.slug || form.title) || `story-${Date.now()}`;
       const id = editingId || slug;
       const nextStory: Story = {
-        ...form,
+        ...payloadStory,
         id,
         slug,
-        coverImageUrl: form.coverImageUrl?.trim() || undefined,
       };
       const exists = stories.some((s) => s.id === id);
       const nextList = exists
@@ -129,7 +146,7 @@ export function StoriesManager({
 
     setSaving(true);
     try {
-      await saveStory(form, editingId || undefined, adminUid);
+      await saveStory(payloadStory, editingId || undefined, adminUid);
       await onChanged();
       setFormOpen(false);
       onStatus(editingId ? 'Story updated.' : 'Story published.');
@@ -261,6 +278,19 @@ export function StoriesManager({
                   setForm({ ...form, coverImageUrl: e.target.value })
                 }
                 placeholder="https://images.example.com/field-dispatch.jpg"
+                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
+              />
+            </label>
+            <label className="md:col-span-2 space-y-1 text-sm">
+              <span className="font-medium">Optional video reel (https:// or /videos/clip.mp4)</span>
+              <input
+                type="text"
+                maxLength={500}
+                value={form.videoUrl ?? ''}
+                onChange={(e) =>
+                  setForm({ ...form, videoUrl: e.target.value })
+                }
+                placeholder="/videos/safari-cruiser-dirt-road.mp4 or https://youtu.be/..."
                 className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
               />
             </label>

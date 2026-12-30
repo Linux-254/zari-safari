@@ -70,6 +70,21 @@ function sanitizeOptionalStr(
   return cleaned.length > 0 ? cleaned : undefined;
 }
 
+function isAllowedMediaUrl(url: string): boolean {
+  return (
+    /^https:\/\/[^\s]+$/i.test(url) ||
+    /^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm)$/i.test(url)
+  );
+}
+
+export function isAllowedImageUrl(url: string): boolean {
+  return (
+    /^https:\/\/[^\s]+$/i.test(url) ||
+    /^\/images\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(?:jpg|jpeg|png|webp)$/i.test(url) ||
+    /^\/videos\/posters\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(url)
+  );
+}
+
 export async function fetchPublicTours(): Promise<Tour[]> {
   try {
     const q = query(
@@ -370,6 +385,12 @@ export async function saveStory(
   } else if (existingId) {
     payload.coverImageUrl = deleteField();
   }
+  const rawVideoUrl = sanitizeOptionalStr(story.videoUrl, 500);
+  if (rawVideoUrl && isAllowedMediaUrl(rawVideoUrl)) {
+    payload.videoUrl = rawVideoUrl;
+  } else if (existingId) {
+    payload.videoUrl = deleteField();
+  }
 
   try {
     const ref = doc(db, STORIES_COLLECTION, docId);
@@ -465,7 +486,7 @@ export async function saveScrapbookItem(
     payload.categoryTag = deleteField();
   }
   const rawImageUrl = sanitizeOptionalStr(item.imageUrl, 500);
-  if (rawImageUrl && /^https:\/\/[^\s]+$/i.test(rawImageUrl)) {
+  if (rawImageUrl && isAllowedImageUrl(rawImageUrl)) {
     payload.imageUrl = rawImageUrl;
   } else if (existingId) {
     payload.imageUrl = deleteField();
@@ -473,7 +494,7 @@ export async function saveScrapbookItem(
 
   const cleanGallery = (item.galleryUrls ?? [])
     .map((url) => sanitizeOptionalStr(url, 500))
-    .filter((url): url is string => Boolean(url && /^https:\/\/[^\s]+$/i.test(url)))
+    .filter((url): url is string => Boolean(url && isAllowedImageUrl(url)))
     .slice(0, 5);
   if (cleanGallery.length > 0) {
     payload.galleryUrls = cleanGallery;
@@ -482,7 +503,7 @@ export async function saveScrapbookItem(
   }
 
   const rawVideoUrl = sanitizeOptionalStr(item.videoUrl, 500);
-  if (rawVideoUrl && /^https:\/\/[^\s]+$/i.test(rawVideoUrl)) {
+  if (rawVideoUrl && isAllowedMediaUrl(rawVideoUrl)) {
     payload.videoUrl = rawVideoUrl;
   } else if (existingId) {
     payload.videoUrl = deleteField();
@@ -552,8 +573,22 @@ export async function saveSiteSettings(
   if (locationText) payload.locationText = locationText;
   const businessHours = sanitizeOptionalStr(settings.businessHours, 120);
   if (businessHours) payload.businessHours = businessHours;
-  const tiktokUrl = sanitizeOptionalStr(settings.tiktokUrl, 240);
+  const sanitizeSocialUrl = (raw?: string): string | undefined => {
+    const cleaned = sanitizeOptionalStr(raw, 240);
+    return cleaned && /^https:\/\/[^\s]+$/i.test(cleaned) ? cleaned : undefined;
+  };
+  const tiktokUrl = sanitizeSocialUrl(settings.tiktokUrl);
   if (tiktokUrl) payload.tiktokUrl = tiktokUrl;
+  const instagramUrl = sanitizeSocialUrl(settings.instagramUrl);
+  if (instagramUrl) payload.instagramUrl = instagramUrl;
+  const facebookUrl = sanitizeSocialUrl(settings.facebookUrl);
+  if (facebookUrl) payload.facebookUrl = facebookUrl;
+  const youtubeUrl = sanitizeSocialUrl(settings.youtubeUrl);
+  if (youtubeUrl) payload.youtubeUrl = youtubeUrl;
+  const xUrl = sanitizeSocialUrl(settings.xUrl);
+  if (xUrl) payload.xUrl = xUrl;
+  const linkedinUrl = sanitizeSocialUrl(settings.linkedinUrl);
+  if (linkedinUrl) payload.linkedinUrl = linkedinUrl;
   const responsePromise = sanitizeOptionalStr(settings.responsePromise, 180);
   if (responsePromise) payload.responsePromise = responsePromise;
   if (Array.isArray(settings.customCategories)) {
@@ -798,6 +833,7 @@ export async function seedInitialDatabaseContent(adminUid: string): Promise<{
       if (story.kicker) data.kicker = story.kicker;
       if (story.location) data.location = story.location;
       if (story.readTime) data.readTime = story.readTime;
+      if (story.videoUrl) data.videoUrl = story.videoUrl;
       batch.set(ref, data);
     }
 
@@ -820,6 +856,7 @@ export async function seedInitialDatabaseContent(adminUid: string): Promise<{
       if (shot.frameCode) data.frameCode = shot.frameCode;
       if (shot.categoryTag) data.categoryTag = shot.categoryTag;
       if (shot.imageUrl) data.imageUrl = shot.imageUrl;
+      if (shot.videoUrl) data.videoUrl = shot.videoUrl;
       batch.set(ref, data);
     }
 

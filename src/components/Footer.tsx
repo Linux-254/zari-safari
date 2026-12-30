@@ -10,6 +10,16 @@ export function Footer() {
   const whatsappUrl = buildWhatsappUrl({
     whatsappNumber: settings.whatsappNumber,
   });
+  const socialLinks = [
+    { label: 'TikTok', url: settings.tiktokUrl },
+    { label: 'Instagram', url: settings.instagramUrl },
+    { label: 'Facebook', url: settings.facebookUrl },
+    { label: 'YouTube', url: settings.youtubeUrl },
+    { label: 'X', url: settings.xUrl },
+    { label: 'LinkedIn', url: settings.linkedinUrl },
+  ].filter((item): item is { label: string; url: string } =>
+    Boolean(item.url && /^https:\/\/[^\s]+$/i.test(item.url.trim()))
+  );
 
   return (
     <footer className="relative overflow-hidden bg-[#0A130D] text-[#F4EFE5]">
@@ -39,17 +49,20 @@ export function Footer() {
               Wildlife safaris, Kilimanjaro treks, dhow cruises, and tailor-made
               journeys across Kenya, Tanzania, Zanzibar, and South Africa.
             </p>
-            {settings.tiktokUrl ? (
-              <div className="pt-0.5">
-                <a
-                  href={settings.tiktokUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 min-h-[32px] px-3 py-1 rounded-full bg-white/[0.08] backdrop-blur-xl font-coast text-xs font-medium text-[#F4EFE5] hover:bg-white/[0.16] transition-colors"
-                >
-                  TikTok
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
+            {socialLinks.length > 0 ? (
+              <div className="pt-0.5 flex flex-wrap items-center gap-2">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.url.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 min-h-[32px] px-3 py-1 rounded-full bg-white/[0.08] backdrop-blur-xl font-coast text-xs font-medium text-[#F4EFE5] hover:bg-white/[0.16] transition-colors"
+                  >
+                    {social.label}
+                    <ArrowUpRight className="w-3 h-3" />
+                  </a>
+                ))}
               </div>
             ) : null}
           </div>

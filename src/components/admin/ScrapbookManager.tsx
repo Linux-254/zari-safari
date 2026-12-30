@@ -6,20 +6,27 @@ import {
   Eye,
   EyeOff,
   Layers,
+  Loader2,
   Pencil,
   Play,
   Plus,
   Search,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 import {
+  isAllowedImageUrl,
   removeScrapbookItem,
   saveScrapbookItem,
   slugify,
 } from '../../lib/cmsService';
 import { IMAGE_KEY_OPTIONS } from '../../lib/media';
+import {
+  isSupabaseConfigured,
+  uploadSafariMediaFile,
+} from '../../lib/supabase';
 import {
   DEFAULT_TOUR_CATEGORIES,
   ImageKey,
@@ -88,6 +95,7 @@ export function ScrapbookManager({
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_SHOT);
   const [saving, setSaving] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<'cover' | 'stack' | 'video' | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -268,16 +276,55 @@ export function ScrapbookManager({
     }
   };
 
+  const handleUploadMedia = async (
+    e: ChangeEvent<HTMLInputElement>,
+    target: 'cover' | 'stack' | 'video'
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setUploadingTarget(target);
+    try {
+      const publicUrl = await uploadSafariMediaFile(
+        file,
+        target === 'video' ? 'video' : 'image',
+        'scrapbook'
+      );
+      if (target === 'cover') {
+        setForm((prev) => ({ ...prev, imageUrl: publicUrl }));
+        onStatus('Cover photo uploaded to Supabase Storage.');
+      } else if (target === 'stack') {
+        setForm((prev) => ({
+          ...prev,
+          galleryUrls: [...(prev.galleryUrls ?? []), publicUrl].slice(0, 4),
+        }));
+        onStatus('Extra stack photo uploaded to Supabase Storage.');
+      } else {
+        setForm((prev) => ({ ...prev, videoUrl: publicUrl }));
+        onStatus('Video clip uploaded to Supabase Storage.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to upload file.');
+    } finally {
+      setUploadingTarget(null);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (uploadingTarget) {
+      setError('Please wait for the media upload to finish before saving.');
+      return;
+    }
     if (form.location.trim().length < 2 || form.caption.trim().length < 2) {
       setError('Please add where the photo was taken and a short caption.');
       return;
     }
     const cleanUrl = (form.imageUrl ?? '').trim();
-    if (cleanUrl && !/^https:\/\/[^\s]+$/i.test(cleanUrl)) {
-      setError('Photo web link must start with https:// and contain no spaces.');
+    if (cleanUrl && !isAllowedImageUrl(cleanUrl)) {
+      setError('Photo link must start with https:// or /images/... (.jpg, .png, .webp).');
       return;
     }
 
@@ -286,15 +333,19 @@ export function ScrapbookManager({
       setError('Each scrapbook stack supports up to 5 photos total (1 cover + 4 extra).');
       return;
     }
-    const invalidExtra = rawExtras.find((u) => !/^https:\/\/[^\s]+$/i.test(u));
+    const invalidExtra = rawExtras.find((u) => !isAllowedImageUrl(u));
     if (invalidExtra) {
-      setError('Every extra photo link must start with https:// and contain no spaces.');
+      setError('Every extra photo link must start with https:// or /images/... (.jpg, .png, .webp).');
       return;
     }
 
     const cleanVideoUrl = (form.videoUrl ?? '').trim();
-    if (cleanVideoUrl && !/^https:\/\/[^\s]+$/i.test(cleanVideoUrl)) {
-      setError('Video link must start with https:// and contain no spaces.');
+    if (
+      cleanVideoUrl &&
+      !/^https:\/\/[^\s]+$/i.test(cleanVideoUrl) &&
+      !/^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm)$/i.test(cleanVideoUrl)
+    ) {
+      setError('Video link must start with https:// or /videos/... (.mp4 or .webm).');
       return;
     }
 
@@ -618,46 +669,91 @@ export function ScrapbookManager({
 
               {/* Photo Stack (up to 5 total) & Optional Video */}
               <div className="space-y-3 text-sm bg-[#F4EFE5]/55 rounded-2xl p-3.5 border border-[#1B2E1F]/10">
-                <label className="block space-y-1">
-                  <span className="font-medium">
-                    Photo 1 · Cover Web Link (optional https:// link)
-                  </span>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="scrapbook-cover-url" className="font-medium">
+                      Photo 1 · Cover Photo (upload or paste https:// /images/...)
+                    </label>
+                    {isSupabaseConfigured ? (
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] transition-colors cursor-pointer">
+                        {uploadingTarget === 'cover' ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>{uploadingTarget === 'cover' ? 'Uploading...' : 'Upload Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingTarget !== null}
+                          onChange={(e) => void handleUploadMedia(e, 'cover')}
+                          className="sr-only"
+                        />
+                      </label>
+                    ) : null}
+                  </div>
                   <input
-                    type="url"
+                    id="scrapbook-cover-url"
+                    type="text"
                     maxLength={500}
                     value={form.imageUrl ?? ''}
                     onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                    placeholder="https://images.unsplash.com/... or Google Photos / CDN link"
+                    placeholder="https://... or /images/scrapbook/mara-lioness-cruiser.jpg"
                     className="w-full min-h-[42px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
                   />
-                </label>
+                </div>
 
                 <div className="space-y-2 pt-1 border-t border-[#1B2E1F]/10">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5">
                       <Layers className="w-3.5 h-3.5 text-[#B8613B]" />
                       Stack up to 5 photos ({1 + (form.galleryUrls ?? []).length} of 5)
                     </span>
-                    <button
-                      type="button"
-                      disabled={(form.galleryUrls ?? []).length >= 4}
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          galleryUrls: [...(form.galleryUrls ?? []), ''],
-                        })
-                      }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] disabled:opacity-40 cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add photo
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {isSupabaseConfigured ? (
+                        <label
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#9c4f2e] transition-colors ${
+                            (form.galleryUrls ?? []).length >= 4 || uploadingTarget !== null
+                              ? 'opacity-40 pointer-events-none'
+                              : 'cursor-pointer'
+                          }`}
+                        >
+                          {uploadingTarget === 'stack' ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Upload className="w-3 h-3" />
+                          )}
+                          <span>{uploadingTarget === 'stack' ? 'Uploading...' : 'Upload photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={(form.galleryUrls ?? []).length >= 4 || uploadingTarget !== null}
+                            onChange={(e) => void handleUploadMedia(e, 'stack')}
+                            className="sr-only"
+                          />
+                        </label>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={(form.galleryUrls ?? []).length >= 4}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            galleryUrls: [...(form.galleryUrls ?? []), ''],
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] disabled:opacity-40 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        Add link
+                      </button>
+                    </div>
                   </div>
 
                   {(form.galleryUrls ?? []).map((url, idx) => (
                     <div key={idx} className="flex items-center gap-2">
                       <input
-                        type="url"
+                        type="text"
                         maxLength={500}
                         value={url}
                         onChange={(e) => {
@@ -665,7 +761,7 @@ export function ScrapbookManager({
                           next[idx] = e.target.value;
                           setForm({ ...form, galleryUrls: next });
                         }}
-                        placeholder={`Photo ${idx + 2} https:// link`}
+                        placeholder={`Photo ${idx + 2} https:// or /images/... link`}
                         aria-label={`Extra photo ${idx + 2} web link`}
                         className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
                       />
@@ -684,20 +780,43 @@ export function ScrapbookManager({
                   ))}
                 </div>
 
-                <label className="block space-y-1 pt-2 border-t border-[#1B2E1F]/10">
-                  <span className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5">
-                    <Play className="w-3.5 h-3.5 text-[#B8613B]" />
-                    Optional Video Clip (https:// .mp4, YouTube, or Vimeo)
-                  </span>
+                <div className="space-y-1.5 pt-2 border-t border-[#1B2E1F]/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="scrapbook-video-url"
+                      className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5 text-[#B8613B]" />
+                      Optional Video Clip (upload MP4/WebM or paste link)
+                    </label>
+                    {isSupabaseConfigured ? (
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] transition-colors cursor-pointer">
+                        {uploadingTarget === 'video' ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Upload className="w-3 h-3" />
+                        )}
+                        <span>{uploadingTarget === 'video' ? 'Uploading...' : 'Upload Video'}</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/quicktime"
+                          disabled={uploadingTarget !== null}
+                          onChange={(e) => void handleUploadMedia(e, 'video')}
+                          className="sr-only"
+                        />
+                      </label>
+                    ) : null}
+                  </div>
                   <input
-                    type="url"
+                    id="scrapbook-video-url"
+                    type="text"
                     maxLength={500}
                     value={form.videoUrl ?? ''}
                     onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                    placeholder="https://youtu.be/... or https://.../clip.mp4"
+                    placeholder="/videos/safari-cruiser-dirt-road.mp4 or https://..."
                     className="w-full min-h-[38px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
                   />
-                </label>
+                </div>
 
                 <p className="text-[11px] text-[#1B2E1F]/65">
                   Leave Photo 1 empty to use an expedition photograph below.

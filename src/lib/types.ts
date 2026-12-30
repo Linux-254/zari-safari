@@ -39,6 +39,10 @@ export type ImageKey =
   | 'tsavo-red'
   | 'zanzibar'
   | 'cape-peninsula'
+  | 'buffalo-migration'
+  | 'safari-cruiser'
+  | 'dirt-road-ride'
+  | 'safari-ride'
   | 'topo-cape'
   | 'topo-coast'
   | 'topo-peak'
@@ -113,6 +117,7 @@ export interface Story {
   body: string;
   imageKey: ImageKey;
   coverImageUrl?: string;
+  videoUrl?: string;
   published: boolean;
   sortOrder: number;
   updatedBy?: string;
@@ -175,6 +180,11 @@ export interface SiteSettings {
   locationText?: string;
   businessHours?: string;
   tiktokUrl?: string;
+  instagramUrl?: string;
+  facebookUrl?: string;
+  youtubeUrl?: string;
+  xUrl?: string;
+  linkedinUrl?: string;
   responsePromise?: string;
   customCategories?: string[];
   updatedBy?: string;

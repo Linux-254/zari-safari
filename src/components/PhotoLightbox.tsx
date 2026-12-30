@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ExternalLink, Play, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { MEDIA_ASSETS } from '../lib/media';
 import { ImageKey } from '../lib/types';
 
@@ -20,7 +21,13 @@ type ResolvedVideo =
 
 function resolveVideoMedia(rawUrl?: string): ResolvedVideo | null {
   const trimmed = rawUrl?.trim();
-  if (!trimmed || !/^https:\/\/[^\s]+$/i.test(trimmed)) return null;
+  if (!trimmed) return null;
+
+  if (/^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm|mov|m4v)$/i.test(trimmed)) {
+    return { kind: 'video', src: trimmed };
+  }
+
+  if (!/^https:\/\/[^\s]+$/i.test(trimmed)) return null;
 
   let parsed: URL;
   try {
@@ -95,78 +102,101 @@ export function PhotoLightbox({
     if (index === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && slides.length > 1) {
         onChangeIndex((index + 1) % slides.length);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && slides.length > 1) {
         onChangeIndex((index - 1 + slides.length) % slides.length);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown, true);
+      document.body.style.overflow = prevOverflow;
     };
   }, [index, slides.length, onClose, onChangeIndex]);
 
   if (index === null || !slides[index]) return null;
   const slide = slides[index];
   const asset = MEDIA_ASSETS[slide.imageKey];
+  const rawSlideImageUrl = slide.imageUrl?.trim();
   const validCustomUrl =
-    slide.imageUrl && /^https:\/\/[^\s]+$/i.test(slide.imageUrl.trim())
-      ? slide.imageUrl.trim()
+    rawSlideImageUrl &&
+    (/^https:\/\/[^\s]+$/i.test(rawSlideImageUrl) ||
+      /^\/images\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*\.(?:jpg|jpeg|png|webp)$/i.test(rawSlideImageUrl) ||
+      /^\/videos\/posters\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(rawSlideImageUrl))
+      ? rawSlideImageUrl
       : null;
   const activeSrc = validCustomUrl || asset?.src;
   const videoMedia = resolveVideoMedia(slide.videoUrl);
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={slide.title}
-      className="fixed inset-0 z-[70] bg-[#060a07]/95 backdrop-blur-2xl flex flex-col justify-between p-5 sm:p-8 animate-page-enter"
+      onClick={onClose}
+      className="fixed inset-0 z-[90] h-[100dvh] bg-[#060a07]/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-8 overflow-y-auto animate-page-enter"
     >
-      {/* Top minimal chrome */}
-      <div className="flex items-center justify-between gap-4">
-        <p className="font-script text-base text-[#E5BE73]">
+      {/* Top sticky bar with visible Close button */}
+      <div className="relative z-20 flex items-center justify-between gap-4 shrink-0">
+        <p
+          onClick={(e) => e.stopPropagation()}
+          className="font-script text-base text-[#E5BE73] truncate"
+        >
           {slide.location || ''}
         </p>
         <button
           type="button"
-          onClick={onClose}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           aria-label="Close photo viewer"
-          className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-white/10 text-[#FFFCF5] hover:bg-white/20 transition-colors cursor-pointer"
+          className="min-h-[42px] px-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FFFCF5]/16 border border-white/20 text-[#FFFCF5] text-xs font-semibold tracking-wide hover:bg-[#FFFCF5] hover:text-[#0B140E] transition-colors shrink-0 cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
+          <span>Close</span>
         </button>
       </div>
 
-      {/* Centered full-bleed photograph or video */}
-      <div className="relative flex-1 flex items-center justify-center my-4 min-h-0">
+      {/* Centered photograph or video — clicking empty backdrop anywhere around it closes */}
+      <div className="relative flex-1 flex items-center justify-center my-3 sm:my-4 min-h-0">
         {slides.length > 1 ? (
           <button
             type="button"
-            onClick={() => onChangeIndex((index - 1 + slides.length) % slides.length)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChangeIndex((index - 1 + slides.length) % slides.length);
+            }}
             aria-label="Previous slide"
-            className="hidden sm:inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-[#FFFCF5] transition-colors mr-4 shrink-0 cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/12 hover:bg-white/24 text-[#FFFCF5] transition-colors mr-4 shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
         ) : null}
 
-        <div className="max-w-5xl w-full max-h-[72vh] flex items-center justify-center overflow-hidden">
+        <div className="max-w-5xl w-full max-h-[66dvh] sm:max-h-[70dvh] flex items-center justify-center">
           {videoMedia?.kind === 'video' ? (
             <video
               key={`video-${index}-${videoMedia.src}`}
               src={videoMedia.src}
               controls
+              autoPlay
+              loop
               playsInline
               poster={activeSrc}
-              className="max-h-[72vh] w-full max-w-4xl rounded-xl bg-black"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[66dvh] sm:max-h-[70dvh] w-auto max-w-full rounded-xl bg-black shadow-2xl"
             />
           ) : videoMedia?.kind === 'iframe' ? (
-            <div className="w-full max-w-4xl aspect-video rounded-xl overflow-hidden bg-black">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl aspect-video rounded-xl overflow-hidden bg-black shadow-2xl"
+            >
               <iframe
                 key={`embed-${index}-${videoMedia.src}`}
                 src={videoMedia.src}
@@ -178,13 +208,16 @@ export function PhotoLightbox({
               />
             </div>
           ) : videoMedia?.kind === 'external' ? (
-            <div className="relative max-w-3xl w-full rounded-2xl overflow-hidden bg-[#101C14]">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-3xl w-full rounded-2xl overflow-hidden bg-[#101C14] shadow-2xl"
+            >
               {activeSrc ? (
                 <img
                   src={activeSrc}
                   alt={slide.title || asset?.alt || 'Safari video preview'}
                   referrerPolicy="no-referrer"
-                  className="max-h-[64vh] w-full object-cover opacity-55"
+                  className="max-h-[64dvh] w-full object-cover opacity-55"
                 />
               ) : null}
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-black/35">
@@ -208,7 +241,8 @@ export function PhotoLightbox({
               src={activeSrc}
               alt={slide.title || asset?.alt || 'Safari photograph'}
               referrerPolicy="no-referrer"
-              className="max-h-[72vh] w-auto max-w-full object-contain animate-crossfade"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[66dvh] sm:max-h-[70dvh] w-auto max-w-full object-contain rounded-lg shadow-2xl animate-crossfade"
             />
           ) : null}
         </div>
@@ -216,9 +250,12 @@ export function PhotoLightbox({
         {slides.length > 1 ? (
           <button
             type="button"
-            onClick={() => onChangeIndex((index + 1) % slides.length)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChangeIndex((index + 1) % slides.length);
+            }}
             aria-label="Next slide"
-            className="hidden sm:inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-[#FFFCF5] transition-colors ml-4 shrink-0 cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/12 hover:bg-white/24 text-[#FFFCF5] transition-colors ml-4 shrink-0 cursor-pointer"
           >
             <ArrowRight className="w-5 h-5" />
           </button>
@@ -226,21 +263,26 @@ export function PhotoLightbox({
       </div>
 
       {/* Bottom caption bar + stack dots */}
-      <div className="max-w-3xl mx-auto w-full text-center space-y-1.5">
-        <h2 className="font-display text-xl sm:text-2xl text-[#FFFCF5]">
-          {slide.title}
-        </h2>
-        <p className="text-sm text-[#F4EFE5]/75">
-          {slide.caption || asset?.caption || asset?.alt}
-        </p>
-        {slide.coordinates || asset?.coordinates ? (
-          <p className="font-mono text-[11px] text-[#C9A35A] tabular-nums">
-            {slide.coordinates || asset?.coordinates}
+      <div className="relative z-20 max-w-3xl mx-auto w-full text-center space-y-1.5 shrink-0">
+        <div onClick={(e) => e.stopPropagation()} className="inline-block space-y-1">
+          <h2 className="font-display text-lg sm:text-2xl text-[#FFFCF5]">
+            {slide.title}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#F4EFE5]/75">
+            {slide.caption || asset?.caption || asset?.alt}
           </p>
-        ) : null}
+          {slide.coordinates || asset?.coordinates ? (
+            <p className="font-mono text-[11px] text-[#C9A35A] tabular-nums">
+              {slide.coordinates || asset?.coordinates}
+            </p>
+          ) : null}
+        </div>
 
         {slides.length > 1 ? (
-          <div className="flex items-center justify-center gap-2 pt-2.5">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-center gap-2 pt-2"
+          >
             {slides.map((s, sIdx) => {
               const active = sIdx === index;
               const isVid = Boolean(s.videoUrl);
@@ -272,12 +314,15 @@ export function PhotoLightbox({
         ) : null}
 
         {slides.length > 1 ? (
-          <div className="flex sm:hidden items-center justify-center gap-4 pt-2">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex sm:hidden items-center justify-center gap-4 pt-1.5"
+          >
             <button
               type="button"
               onClick={() => onChangeIndex((index - 1 + slides.length) % slides.length)}
               aria-label="Previous slide"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-white/10 text-[#FFFCF5]"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-white/12 text-[#FFFCF5]"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -285,7 +330,7 @@ export function PhotoLightbox({
               type="button"
               onClick={() => onChangeIndex((index + 1) % slides.length)}
               aria-label="Next slide"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-white/10 text-[#FFFCF5]"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-white/12 text-[#FFFCF5]"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -294,4 +339,8 @@ export function PhotoLightbox({
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return modalContent;
+  return createPortal(modalContent, document.body);
 }
+

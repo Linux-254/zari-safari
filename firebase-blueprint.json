@@ -99,6 +99,10 @@
             "tsavo-red",
             "zanzibar",
             "cape-peninsula",
+            "buffalo-migration",
+            "safari-cruiser",
+            "dirt-road-ride",
+            "safari-ride",
             "topo-cape",
             "topo-coast",
             "topo-peak",
@@ -245,6 +249,10 @@
             "tsavo-red",
             "zanzibar",
             "cape-peninsula",
+            "buffalo-migration",
+            "safari-cruiser",
+            "dirt-road-ride",
+            "safari-ride",
             "topo-cape",
             "topo-coast",
             "topo-peak",
@@ -347,6 +355,10 @@
             "tsavo-red",
             "zanzibar",
             "cape-peninsula",
+            "buffalo-migration",
+            "safari-cruiser",
+            "dirt-road-ride",
+            "safari-ride",
             "topo-cape",
             "topo-coast",
             "topo-peak",
@@ -357,6 +369,11 @@
           "type": "string",
           "maxLength": 500,
           "pattern": "^https://[^\\s]+$"
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(https://[^\\s]+|/videos/[a-zA-Z0-9_-]+\\.(mp4|webm))$"
         },
         "published": {
           "type": "boolean"
@@ -534,6 +551,26 @@
           "type": "string",
           "maxLength": 240
         },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "xUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
         "responsePromise": {
           "type": "string",
           "maxLength": 180
@@ -642,6 +679,10 @@
             "tsavo-red",
             "zanzibar",
             "cape-peninsula",
+            "buffalo-migration",
+            "safari-cruiser",
+            "dirt-road-ride",
+            "safari-ride",
             "topo-cape",
             "topo-coast",
             "topo-peak",
@@ -651,7 +692,7 @@
         "imageUrl": {
           "type": "string",
           "maxLength": 500,
-          "pattern": "^https://[^\\s]+$"
+          "pattern": "^(https://[^\\s]+|/images/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\\.(jpg|jpeg|png|webp)|/videos/posters/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp))$"
         },
         "galleryUrls": {
           "type": "array",
@@ -659,13 +700,13 @@
           "items": {
             "type": "string",
             "maxLength": 500,
-            "pattern": "^https://[^\\s]+$"
+            "pattern": "^(https://[^\\s]+|/images/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\\.(jpg|jpeg|png|webp)|/videos/posters/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp))$"
           }
         },
         "videoUrl": {
           "type": "string",
           "maxLength": 500,
-          "pattern": "^https://[^\\s]+$"
+          "pattern": "^(https://[^\\s]+|/videos/[a-zA-Z0-9_-]+\\.(mp4|webm))$"
         },
         "published": {
           "type": "boolean"

@@ -96,6 +96,34 @@ export const MEDIA_ASSETS: Record<ImageKey, MediaAsset> = {
     coordinates: '34.0833° S · 18.3500° E',
     caption: 'Where steep fynbos cliffs drop directly into the southern Atlantic.',
   },
+  'buffalo-migration': {
+    src: '/images/scrapbook/mara-buffalo-row.jpg',
+    alt: 'Wild African Cape buffalo lined up across Maasai Mara grasslands in Kenya',
+    credit: 'Maasai Mara National Reserve, Kenya',
+    coordinates: '1.4622° S · 35.0278° E',
+    caption: 'Wild Cape buffalo herd facing out across the Maasai Mara plains.',
+  },
+  'safari-cruiser': {
+    src: '/images/scrapbook/mara-lioness-cruiser.jpg',
+    alt: 'Pop-top 4x4 safari Land Cruiser watching a wild lioness in Maasai Mara National Reserve, Kenya',
+    credit: 'Maasai Mara National Reserve, Kenya',
+    coordinates: '1.4910° S · 35.1180° E',
+    caption: 'Open-roof 4x4 Land Cruiser holding still on the Mara grasslands beside a young lioness.',
+  },
+  'dirt-road-ride': {
+    src: '/videos/posters/hero-kenya-dirt-road.jpg',
+    alt: 'View over the hood of a 4x4 safari cruiser moving along a red dirt game track in Kenya',
+    credit: 'Savanna Dirt Track, Kenya',
+    coordinates: '1.3566° S · 36.8296° E',
+    caption: 'Morning game drive perspective rolling down an open Kenyan savanna dirt road.',
+  },
+  'safari-ride': {
+    src: '/images/scrapbook/samburu-cruisers.jpg',
+    alt: 'Kenyan safari Land Cruisers with open roofs along a red-earth track in Samburu National Reserve',
+    credit: 'Samburu National Reserve, Kenya',
+    coordinates: '0.5692° N · 37.5343° E',
+    caption: 'Open-roof 4x4 cruisers rolling along red Samburu earth beneath rain clouds.',
+  },
   'topo-cape': {
     alt: 'Cartographic elevation plate for Cape Town and the Garden Route peninsula',
     credit: 'Western Cape Field Plate',
@@ -139,4 +167,8 @@ export const IMAGE_KEY_OPTIONS: { value: ImageKey; label: string }[] = [
   { value: 'diani-aerial', label: 'Diani Coral Coast Aerial (Photo)' },
   { value: 'zanzibar', label: 'Zanzibar Stone Town Alley (Photo)' },
   { value: 'cape-peninsula', label: 'Cape Peninsula Coast Road (Photo)' },
+  { value: 'buffalo-migration', label: 'Cape Buffalo River Migration (Photo)' },
+  { value: 'safari-cruiser', label: 'Guests in Pop-Up 4×4 Safari Truck (Photo)' },
+  { value: 'dirt-road-ride', label: 'Safari Cruiser on Dirt Road (Photo)' },
+  { value: 'safari-ride', label: 'Travelers on Open Cruiser Drive (Photo)' },
 ];

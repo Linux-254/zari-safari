@@ -1,10 +1,15 @@
 import { ArrowUpRight, Layers, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import {
+  AmbientVideoBackdrop,
+  AmbientVideoSource,
+} from '../components/AmbientVideoBackdrop';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { FilterTabBar } from '../components/FilterTabBar';
 import { LightboxSlide, PhotoLightbox } from '../components/PhotoLightbox';
 import { VisualPlate } from '../components/VisualPlate';
 import { useSite } from '../context/SiteContext';
+import { MEDIA_ASSETS } from '../lib/media';
 import { ImageKey, ScrapbookFrameRatio, ScrapbookItem, ScrapbookTilt } from '../lib/types';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { normalizeWhatsappDigits } from '../lib/whatsapp';
@@ -16,8 +21,28 @@ interface ChapterTheme {
   chapterLabel: string;
   subtitle: string;
   backdropKey: ImageKey;
+  backdropVideos: AmbientVideoSource[];
   scrimClass: string;
 }
+
+const SCRAPBOOK_HERO_VIDEOS: AmbientVideoSource[] = [
+  {
+    src: '/videos/scrapbook-lions-cruisers.mp4',
+    poster: '/videos/posters/scrapbook-lions-cruisers.jpg',
+  },
+  {
+    src: '/videos/hero-kenya-dirt-road.mp4',
+    poster: '/videos/posters/hero-kenya-dirt-road.jpg',
+  },
+  {
+    src: '/videos/scrapbook-kenya-crossing.mp4',
+    poster: '/videos/posters/scrapbook-kenya-crossing.jpg',
+  },
+  {
+    src: '/videos/scrapbook-mombasa-sunset.mp4',
+    poster: '/videos/posters/scrapbook-mombasa-sunset.jpg',
+  },
+];
 
 const TILT_CLASSES: Record<ScrapbookTilt, string> = {
   'left-lg': '-rotate-[3.2deg] translate-y-1',
@@ -46,7 +71,17 @@ function resolveChapterTheme(categoryTag: string): ChapterTheme {
       chapterLabel: 'Indian Ocean Deck & Dhow Chronicles',
       subtitle: 'Salt air, timber sails, and sunset charters pinned from coastal decks.',
       backdropKey: 'mombasa-dhow',
-      scrimClass: 'bg-gradient-to-b from-[#08151B]/80 via-[#0D2129]/58 to-[#071117]/88',
+      backdropVideos: [
+        {
+          src: '/videos/scrapbook-mombasa-sunset.mp4',
+          poster: '/videos/posters/scrapbook-mombasa-sunset.jpg',
+        },
+        {
+          src: '/videos/hero-yacht.mp4',
+          poster: '/src/assets/images/hero_mombasa_yacht_1798560381895.jpg',
+        },
+      ],
+      scrimClass: 'bg-gradient-to-b from-[#08151B]/82 via-[#0D2129]/62 to-[#071117]/90',
     };
   }
   if (
@@ -60,7 +95,13 @@ function resolveChapterTheme(categoryTag: string): ChapterTheme {
       chapterLabel: 'High-Altitude 35mm Darkroom Strip',
       subtitle: 'Exposed above the cloud deck along glacial ridges and moorland camps.',
       backdropKey: 'kilimanjaro',
-      scrimClass: 'bg-gradient-to-b from-[#0E1314]/80 via-[#172122]/60 to-[#0B1011]/88',
+      backdropVideos: [
+        {
+          src: '/videos/hero-kilimanjaro.mp4',
+          poster: '/src/assets/images/tour_kilimanjaro_dawn_1797876273075.jpg',
+        },
+      ],
+      scrimClass: 'bg-gradient-to-b from-[#0E1314]/82 via-[#172122]/64 to-[#0B1011]/90',
     };
   }
   if (
@@ -75,7 +116,17 @@ function resolveChapterTheme(categoryTag: string): ChapterTheme {
       chapterLabel: 'Reef & Spice Island Keepsakes',
       subtitle: 'Turquoise sandbars, coral alleys, and unhurried shoreline afternoons.',
       backdropKey: 'diani-aerial',
-      scrimClass: 'bg-gradient-to-b from-[#0B1D1B]/78 via-[#102925]/55 to-[#091614]/88',
+      backdropVideos: [
+        {
+          src: '/videos/hero-wasini.mp4',
+          poster: '/src/assets/images/bg_diani_ocean_aerial_1797879406845.jpg',
+        },
+        {
+          src: '/videos/hero-zanzibar.mp4',
+          poster: '/src/assets/images/bg_zanzibar_stonetown_1797879407566.jpg',
+        },
+      ],
+      scrimClass: 'bg-gradient-to-b from-[#0B1D1B]/80 via-[#102925]/60 to-[#091614]/90',
     };
   }
   if (
@@ -88,9 +139,27 @@ function resolveChapterTheme(categoryTag: string): ChapterTheme {
     return {
       kind: 'safari',
       chapterLabel: 'Savanna Dust Field Polaroids',
-      subtitle: 'Morning tracks, river crossings, and quiet sightings from open 4×4 drives.',
+      subtitle: 'Red dirt tracks, buffalo crossings, and guest sightings from open 4×4 cruisers.',
       backdropKey: 'mara-hero',
-      scrimClass: 'bg-gradient-to-b from-[#17120A]/80 via-[#221A0E]/58 to-[#110D08]/88',
+      backdropVideos: [
+        {
+          src: '/videos/scrapbook-lions-cruisers.mp4',
+          poster: '/videos/posters/scrapbook-lions-cruisers.jpg',
+        },
+        {
+          src: '/videos/safari-cruiser-dirt-road.mp4',
+          poster: '/videos/posters/hero-kenya-dirt-road.jpg',
+        },
+        {
+          src: '/videos/hero-kenya-elephants.mp4',
+          poster: '/videos/posters/hero-kenya-elephants.jpg',
+        },
+        {
+          src: '/videos/scrapbook-kenya-crossing.mp4',
+          poster: '/videos/posters/scrapbook-kenya-crossing.jpg',
+        },
+      ],
+      scrimClass: 'bg-gradient-to-b from-[#17120A]/80 via-[#221A0E]/60 to-[#110D08]/90',
     };
   }
   return {
@@ -98,21 +167,53 @@ function resolveChapterTheme(categoryTag: string): ChapterTheme {
     chapterLabel: `${categoryTag || 'Curated'} Collector Folio`,
     subtitle: 'Hand-mounted keepsakes brought back from bespoke journeys across East Africa.',
     backdropKey: 'ngorongoro',
-    scrimClass: 'bg-gradient-to-b from-[#0F1A12]/80 via-[#16261B]/60 to-[#0B140E]/88',
+    backdropVideos: [
+      {
+        src: '/videos/scrapbook-kenya-crossing.mp4',
+        poster: '/videos/posters/scrapbook-kenya-crossing.jpg',
+      },
+      {
+        src: '/videos/safari-cruiser-dirt-road.mp4',
+        poster: '/videos/posters/hero-kenya-dirt-road.jpg',
+      },
+    ],
+    scrimClass: 'bg-gradient-to-b from-[#0F1A12]/82 via-[#16261B]/64 to-[#0B140E]/90',
   };
+}
+
+function isAllowedImagePath(url: string): boolean {
+  return (
+    /^https:\/\/[^\s]+$/i.test(url) ||
+    /^\/images\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*\.(?:jpg|jpeg|png|webp)$/i.test(url) ||
+    /^\/videos\/posters\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(url)
+  );
 }
 
 function getValidStackExtras(shot: ScrapbookItem): string[] {
   return (shot.galleryUrls ?? [])
     .map((u) => u.trim())
-    .filter((u) => /^https:\/\/[^\s]+$/i.test(u))
+    .filter((u) => isAllowedImagePath(u))
     .slice(0, 4);
 }
 
 function getValidVideoUrl(shot: ScrapbookItem): string | null {
   const trimmed = shot.videoUrl?.trim();
-  if (!trimmed || !/^https:\/\/[^\s]+$/i.test(trimmed)) return null;
-  return trimmed;
+  if (!trimmed) return null;
+  if (
+    /^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm|mov|m4v)$/i.test(trimmed) ||
+    /^https:\/\/[^\s]+$/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
+function isDirectMp4Video(url: string | null): url is string {
+  if (!url) return false;
+  return (
+    /^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm|mov|m4v)$/i.test(url) ||
+    /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url)
+  );
 }
 
 function StackMediaBadges({
@@ -171,15 +272,53 @@ function ScrapbookCardStackWrap({
   );
 }
 
+function ScrapbookCardMedia({
+  shot,
+  allowMotion,
+  imgClassName,
+}: {
+  shot: ScrapbookItem;
+  allowMotion: boolean;
+  imgClassName: string;
+}) {
+  const videoUrl = getValidVideoUrl(shot);
+  const posterSrc = shot.imageUrl || MEDIA_ASSETS[shot.imageKey]?.src;
+  if (allowMotion && isDirectMp4Video(videoUrl)) {
+    return (
+      <video
+        src={videoUrl}
+        poster={posterSrc}
+        muted
+        loop
+        playsInline
+        autoPlay
+        preload="metadata"
+        className={`w-full h-full object-cover ${imgClassName}`}
+      />
+    );
+  }
+  return (
+    <VisualPlate
+      imageKey={shot.imageKey}
+      imageUrl={shot.imageUrl}
+      title={shot.location}
+      className="w-full h-full"
+      imgClassName={imgClassName}
+    />
+  );
+}
+
 function ScrapbookMemoryCard({
   shot,
   themeKind,
   index,
+  allowMotion,
   onInspect,
 }: {
   shot: ScrapbookItem;
   themeKind: ThemeKind;
   index: number;
+  allowMotion: boolean;
   onInspect: () => void;
 }) {
   const tiltClass = TILT_CLASSES[shot.tilt] ?? TILT_CLASSES['left-sm'];
@@ -215,11 +354,9 @@ function ScrapbookMemoryCard({
         </div>
 
         <div className={`relative w-full ${ratioClass} rounded-sm overflow-hidden bg-black`}>
-          <VisualPlate
-            imageKey={shot.imageKey}
-            imageUrl={shot.imageUrl}
-            title={shot.location}
-            className="w-full h-full"
+          <ScrapbookCardMedia
+            shot={shot}
+            allowMotion={allowMotion}
             imgClassName="contrast-[1.08] saturate-[0.9] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
           />
           <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
@@ -276,11 +413,9 @@ function ScrapbookMemoryCard({
         />
 
         <div className={`relative w-full ${ratioClass} rounded-sm overflow-hidden bg-[#0A1E24]`}>
-          <VisualPlate
-            imageKey={shot.imageKey}
-            imageUrl={shot.imageUrl}
-            title={shot.location}
-            className="w-full h-full"
+          <ScrapbookCardMedia
+            shot={shot}
+            allowMotion={allowMotion}
             imgClassName="saturate-[1.06] contrast-[1.03] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
           />
           <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
@@ -316,11 +451,9 @@ function ScrapbookMemoryCard({
         className={`group relative w-full text-left bg-[#FCF8F0] text-[#172824] rounded-lg p-3 pb-4 shadow-[0_24px_50px_rgba(0,0,0,0.48)] card-reflect-subtle transition-all duration-300 ease-out hover:rotate-0 hover:-translate-y-1.5 hover:scale-[1.03] hover:z-30 cursor-pointer ${tiltClass}`}
       >
         <div className={`relative w-full ${ratioClass} rounded-sm overflow-hidden bg-[#102925]`}>
-          <VisualPlate
-            imageKey={shot.imageKey}
-            imageUrl={shot.imageUrl}
-            title={shot.location}
-            className="w-full h-full"
+          <ScrapbookCardMedia
+            shot={shot}
+            allowMotion={allowMotion}
             imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.05]"
           />
           <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
@@ -368,11 +501,9 @@ function ScrapbookMemoryCard({
       )}
 
       <div className={`relative w-full ${ratioClass} rounded-xs overflow-hidden bg-[#1B160E]`}>
-        <VisualPlate
-          imageKey={shot.imageKey}
-          imageUrl={shot.imageUrl}
-          title={shot.location}
-          className="w-full h-full"
+        <ScrapbookCardMedia
+          shot={shot}
+          allowMotion={allowMotion}
           imgClassName="sepia-[0.1] contrast-[1.05] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
         />
         <StackMediaBadges stackCount={stackCount} hasVideo={hasVideo} />
@@ -399,10 +530,14 @@ export function ScrapbookPage() {
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [lightboxSlides, setLightboxSlides] = useState<LightboxSlide[]>([]);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [allowMotion] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
 
   useDocumentMeta(
     'Client Safari Scrapbook — Zane Malik Safaris',
-    'Unfiltered 35mm memories, postcard keepsakes, and visual chapters from completed safaris, Kilimanjaro climbs, yacht charters, and coastal trips.'
+    'Unfiltered 35mm memories, safari cruiser video reels, and visual chapters from completed safaris, Kilimanjaro climbs, yacht charters, and coastal trips.'
   );
 
   const categories = useMemo(() => {
@@ -433,17 +568,17 @@ export function ScrapbookPage() {
     }));
   }, [scrapbook, activeFilter]);
 
-  const activeHeroKey: ImageKey =
+  const activeHeroVideos: AmbientVideoSource[] =
     activeFilter === 'All'
-      ? 'serengeti'
-      : resolveChapterTheme(activeFilter).backdropKey;
+      ? SCRAPBOOK_HERO_VIDEOS
+      : resolveChapterTheme(activeFilter).backdropVideos;
 
   const openCardLightbox = (items: ScrapbookItem[], startIdx: number) => {
     const shot = items[startIdx];
     const extras = shot ? getValidStackExtras(shot) : [];
     const videoUrl = shot ? getValidVideoUrl(shot) : null;
 
-    if (shot && (extras.length > 0 || videoUrl)) {
+    if (shot && extras.length > 0) {
       const stackSlides: LightboxSlide[] = [
         {
           imageKey: shot.imageKey,
@@ -479,6 +614,7 @@ export function ScrapbookPage() {
       items.map((item) => ({
         imageKey: item.imageKey,
         imageUrl: item.imageUrl,
+        videoUrl: getValidVideoUrl(item) ?? undefined,
         title: item.location,
         location: item.frameCode || item.categoryTag || 'Client Scrapbook',
         caption: item.caption,
@@ -495,19 +631,20 @@ export function ScrapbookPage() {
 
   return (
     <div className="pt-16 sm:pt-20 lg:pt-24 bg-[#0B140E] text-[#FFFCF5]">
-      {/* Full-bleed Photographic Hero */}
-      <section className="relative overflow-hidden py-7 sm:py-12 md:py-16">
+      {/* Full-bleed Ambient Safari Video Hero */}
+      <section className="relative overflow-hidden py-8 sm:py-14 md:py-20">
         <div aria-hidden="true" className="absolute inset-0">
-          <VisualPlate
-            imageKey={activeHeroKey}
-            eager
-            className="w-full h-full"
-            imgClassName="animate-ken-burns-slow opacity-60 blur-[2px] scale-105"
+          <AmbientVideoBackdrop
+            key={activeFilter}
+            videos={activeHeroVideos}
+            intervalMs={9000}
+            className="absolute inset-0"
+            mediaClassName="opacity-70"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0B140E]/92 via-[#0B140E]/55 to-[#0B140E]/75" />
+          <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#0B140E]/92 via-[#0B140E]/50 to-[#0B140E]/72" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 space-y-4 sm:space-y-6">
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-8 space-y-4 sm:space-y-6">
           <Breadcrumbs
             items={[{ label: 'Home', to: '/' }, { label: 'Client Scrapbook' }]}
           />
@@ -569,17 +706,18 @@ export function ScrapbookPage() {
             aria-label={tag}
             className="relative -mt-4 sm:-mt-6 rounded-t-[1.5rem] sm:rounded-t-[2rem] md:rounded-t-[2.5rem] overflow-hidden py-8 sm:py-12 md:py-16 shadow-[0_-24px_60px_rgba(0,0,0,0.48)]"
           >
-            {/* Full-bleed softened background photography per category */}
+            {/* Full-bleed softened ambient video background per category */}
             <div aria-hidden="true" className="absolute inset-0">
-              <VisualPlate
-                imageKey={theme.backdropKey}
-                className="w-full h-full"
-                imgClassName="opacity-62 scale-110 blur-xl"
+              <AmbientVideoBackdrop
+                videos={theme.backdropVideos}
+                intervalMs={9500}
+                className="absolute inset-0"
+                mediaClassName="opacity-48 scale-105 blur-md"
               />
-              <div className={`absolute inset-0 ${theme.scrimClass}`} />
+              <div className={`absolute inset-0 z-10 ${theme.scrimClass}`} />
             </div>
 
-            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-8">
               <div className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-3 mb-5 sm:mb-9">
                 <div className="space-y-0.5 sm:space-y-1 max-w-xl">
                   <p className="font-mono text-[11px] sm:text-xs tracking-wider text-[#C9A35A]">
@@ -610,6 +748,7 @@ export function ScrapbookPage() {
                       shot={shot}
                       themeKind={theme.kind}
                       index={idx}
+                      allowMotion={allowMotion}
                       onInspect={() => openCardLightbox(items, idx)}
                     />
                   </div>
@@ -620,18 +759,27 @@ export function ScrapbookPage() {
         ))
       )}
 
-      {/* Final Background-Image Invitation */}
+      {/* Final Background-Video Invitation */}
       <section className="relative -mt-4 sm:-mt-6 rounded-t-[1.5rem] sm:rounded-t-[2rem] md:rounded-t-[2.5rem] overflow-hidden py-10 sm:py-14 md:py-18 shadow-[0_-24px_60px_rgba(0,0,0,0.48)]">
         <div aria-hidden="true" className="absolute inset-0">
-          <VisualPlate
-            imageKey="amboseli"
-            className="w-full h-full"
-            imgClassName="opacity-55 scale-110 blur-xl"
+          <AmbientVideoBackdrop
+            videos={[
+              {
+                src: '/videos/scrapbook-lions-cruisers.mp4',
+                poster: '/videos/posters/scrapbook-lions-cruisers.jpg',
+              },
+              {
+                src: '/videos/hero-kenya-dirt-road.mp4',
+                poster: '/videos/posters/hero-kenya-dirt-road.jpg',
+              },
+            ]}
+            className="absolute inset-0"
+            mediaClassName="opacity-45 scale-105 blur-md"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0B140E]/92 via-[#0B140E]/68 to-[#0B140E]/82" />
+          <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#0B140E]/92 via-[#0B140E]/68 to-[#0B140E]/82" />
         </div>
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-8 text-center space-y-3 sm:space-y-4">
+        <div className="relative z-20 max-w-3xl mx-auto px-4 sm:px-8 text-center space-y-3 sm:space-y-4">
           <p className="font-mono text-[11px] sm:text-xs tracking-wider text-[#C9A35A]">
             Add Your Frame to the Roll
           </p>

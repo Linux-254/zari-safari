@@ -62,6 +62,22 @@ export function SettingsManager({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    const socialEntries: [string, string | undefined][] = [
+      ['TikTok URL', form.tiktokUrl],
+      ['Instagram URL', form.instagramUrl],
+      ['Facebook URL', form.facebookUrl],
+      ['YouTube URL', form.youtubeUrl],
+      ['X (Twitter) URL', form.xUrl],
+      ['LinkedIn URL', form.linkedinUrl],
+    ];
+    for (const [label, rawUrl] of socialEntries) {
+      const cleaned = rawUrl?.trim();
+      if (cleaned && !/^https:\/\/[^\s]+$/i.test(cleaned)) {
+        setError(`${label} must start with https:// and contain no spaces.`);
+        return;
+      }
+    }
+
     if (showcaseMode && onShowcaseChange) {
       onShowcaseChange(form);
       onStatus('Preview: Site settings and service categories updated locally.');
@@ -149,7 +165,7 @@ export function SettingsManager({
             className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className="space-y-1 text-sm md:col-span-2">
           <span className="font-medium">Business hours</span>
           <input
             type="text"
@@ -160,17 +176,87 @@ export function SettingsManager({
             className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
           />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">TikTok URL</span>
-          <input
-            type="url"
-            maxLength={240}
-            value={form.tiktokUrl ?? ''}
-            onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
-            placeholder="https://www.tiktok.com/@..."
-            className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
-          />
-        </label>
+      </div>
+
+      {/* Social Media Links */}
+      <div className="pt-5 border-t border-[#1B2E1F]/12 space-y-4">
+        <div>
+          <h3 className="font-display text-xl text-[#122117]">
+            Social Links
+          </h3>
+          <p className="text-xs text-[#1B2E1F]/70 mt-0.5">
+            Any social profile URLs saved below appear in the site footer. Leave any unused network blank.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">TikTok URL</span>
+            <input
+              type="url"
+              maxLength={240}
+              value={form.tiktokUrl ?? ''}
+              onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
+              placeholder="https://www.tiktok.com/@..."
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">Instagram URL</span>
+            <input
+              type="url"
+              maxLength={240}
+              value={form.instagramUrl ?? ''}
+              onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
+              placeholder="https://www.instagram.com/..."
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">Facebook URL</span>
+            <input
+              type="url"
+              maxLength={240}
+              value={form.facebookUrl ?? ''}
+              onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
+              placeholder="https://www.facebook.com/..."
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">YouTube URL</span>
+            <input
+              type="url"
+              maxLength={240}
+              value={form.youtubeUrl ?? ''}
+              onChange={(e) => setForm({ ...form, youtubeUrl: e.target.value })}
+              placeholder="https://www.youtube.com/@..."
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">X (Twitter) URL</span>
+            <input
+              type="url"
+              maxLength={240}
+              value={form.xUrl ?? ''}
+              onChange={(e) => setForm({ ...form, xUrl: e.target.value })}
+              placeholder="https://x.com/..."
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">LinkedIn URL</span>
+            <input
+              type="url"
+              maxLength={240}
+              value={form.linkedinUrl ?? ''}
+              onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
+              placeholder="https://www.linkedin.com/company/..."
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+            />
+          </label>
+        </div>
       </div>
 
       {/* Extensible Service Categories Manager */}

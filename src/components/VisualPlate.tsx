@@ -158,10 +158,13 @@ export function VisualPlate({
   const [failedCustom, setFailedCustom] = useState(false);
   const [failed, setFailed] = useState(false);
   const asset = MEDIA_ASSETS[imageKey] || MEDIA_ASSETS['topo-savanna'];
-  const validCustomUrl =
-    imageUrl && /^https:\/\/[^\s]+$/i.test(imageUrl.trim()) && !failedCustom
-      ? imageUrl.trim()
-      : null;
+  const rawCustomUrl = imageUrl?.trim();
+  const isAllowedCustomUrl =
+    Boolean(rawCustomUrl) &&
+    (/^https:\/\/[^\s]+$/i.test(rawCustomUrl!) ||
+      /^\/images\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*\.(?:jpg|jpeg|png|webp)$/i.test(rawCustomUrl!) ||
+      /^\/videos\/posters\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(rawCustomUrl!));
+  const validCustomUrl = isAllowedCustomUrl && !failedCustom ? rawCustomUrl! : null;
 
   if (validCustomUrl) {
     return (
