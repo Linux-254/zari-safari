@@ -10,7 +10,6 @@ import {
   Pencil,
   Play,
   Plus,
-  Search,
   Trash2,
   Upload,
   X,
@@ -36,6 +35,7 @@ import {
   SUGGESTED_SERVICE_CATEGORIES,
 } from '../../lib/types';
 import { VisualPlate } from '../VisualPlate';
+import { AdminFilterBar } from './AdminFilterBar';
 import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface ScrapbookManagerProps {
@@ -457,89 +457,65 @@ export function ScrapbookManager({
         </button>
       </div>
 
-      {/* Search, chapter, status & media filters */}
-      <div className="flex flex-col gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
-        <div className="flex flex-col md:flex-row md:items-center gap-2.5">
-          <div className="relative flex-1 md:max-w-sm">
-            <Search className="w-4 h-4 text-[#1B2E1F]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                pagination.setPage(1);
-              }}
-              placeholder="Search place, story caption..."
-              className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
-            />
+      <AdminFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          pagination.setPage(1);
+        }}
+        searchPlaceholder="Search place, story caption..."
+        searchAriaLabel="Search scrapbook prints"
+        selectFilter={{
+          ariaLabel: 'Filter by media type',
+          value: mediaFilter,
+          onChange: (value) => {
+            setMediaFilter(value as 'all' | 'stack' | 'video');
+            pagination.setPage(1);
+          },
+          options: [
+            { value: 'all', label: 'All media' },
+            { value: 'stack', label: 'Stacks (2–5)' },
+            { value: 'video', label: 'Includes video' },
+          ],
+        }}
+        tabs={[
+          { id: 'all', label: 'All' },
+          { id: 'live', label: 'Live' },
+          { id: 'hidden', label: 'Hidden' },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={(id) => {
+          setStatusFilter(id as 'all' | 'live' | 'hidden');
+          pagination.setPage(1);
+        }}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        countText={`${filteredItems.length} of ${items.length}`}
+        secondaryRail={
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 route-rail-scroll">
+            {filterTags.map((tag) => {
+              const active = tagFilter === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    setTagFilter(tag);
+                    pagination.setPage(1);
+                  }}
+                  className={`min-h-[28px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
+                      : 'bg-[#F4EFE5]/55 text-[#122117] border-[#1B2E1F]/14 hover:border-[#1B2E1F]/40'
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
           </div>
-
-          <select
-            aria-label="Filter by media type"
-            value={mediaFilter}
-            onChange={(e) => {
-              setMediaFilter(e.target.value as 'all' | 'stack' | 'video');
-              pagination.setPage(1);
-            }}
-            className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
-          >
-            <option value="all">All media</option>
-            <option value="stack">Photo stacks (2–5)</option>
-            <option value="video">Includes video</option>
-          </select>
-
-          <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg">
-            {(
-              [
-                { id: 'all', label: 'All' },
-                { id: 'live', label: 'Live' },
-                { id: 'hidden', label: 'Hidden' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(opt.id);
-                  pagination.setPage(1);
-                }}
-                className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  statusFilter === opt.id
-                    ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                    : 'text-[#1B2E1F]/72 hover:text-[#122117]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-2 border-t border-[#1B2E1F]/8 route-rail-scroll">
-          {filterTags.map((tag) => {
-            const active = tagFilter === tag;
-            return (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => {
-                  setTagFilter(tag);
-                  pagination.setPage(1);
-                }}
-                className={`min-h-[32px] px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
-                    : 'bg-[#F4EFE5]/55 text-[#122117] border-[#1B2E1F]/14 hover:border-[#1B2E1F]/40'
-                }`}
-              >
-                {tag}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        }
+      />
 
       {error ? (
         <p className="text-sm text-[#8a3a1d] bg-[#B8613B]/10 border border-[#B8613B]/30 rounded-xl px-4 py-3">
@@ -550,27 +526,27 @@ export function ScrapbookManager({
       {formOpen ? (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm"
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-2xl p-3.5 sm:p-6 space-y-3 sm:space-y-5 shadow-sm"
         >
-          <div className="flex items-center justify-between pb-3 border-b border-[#1B2E1F]/10">
-            <h3 className="font-display text-xl text-[#122117]">
+          <div className="flex items-center justify-between pb-2 sm:pb-3 border-b border-[#1B2E1F]/10">
+            <h3 className="font-display text-lg sm:text-xl text-[#122117]">
               {editingId ? 'Edit Scrapbook Print' : 'Pin a New Scrapbook Print'}
             </h3>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
               aria-label="Close photo editor"
-              className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer"
+              className="w-8 h-8 sm:w-10 sm:h-10 inline-flex items-center justify-center rounded-xl border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="space-y-1 text-sm">
-                  <span className="font-medium">Where was it taken? *</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
+            <div className="lg:col-span-8 space-y-2.5 sm:space-y-4">
+              <div className="grid grid-cols-2 gap-2 sm:gap-4">
+                <label className="space-y-1 text-[11px] sm:text-sm">
+                  <span className="font-medium block">Where was it taken? *</span>
                   <input
                     type="text"
                     required
@@ -578,12 +554,12 @@ export function ScrapbookManager({
                     value={form.location}
                     onChange={(e) => setForm({ ...form, location: e.target.value })}
                     placeholder="e.g. Maasai Mara, Kenya"
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20"
+                    className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20 text-xs sm:text-sm"
                   />
                 </label>
 
-                <label className="space-y-1 text-sm">
-                  <span className="font-medium">Experience Chapter</span>
+                <label className="space-y-1 text-[11px] sm:text-sm">
+                  <span className="font-medium block">Experience Chapter</span>
                   <input
                     type="text"
                     list="scrapbook-category-options"
@@ -592,8 +568,8 @@ export function ScrapbookManager({
                     onChange={(e) =>
                       setForm({ ...form, categoryTag: e.target.value })
                     }
-                    placeholder="e.g. Wildlife Safari or Yacht Parties"
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20"
+                    placeholder="e.g. Wildlife Safari"
+                    className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20 text-xs sm:text-sm"
                   />
                   <datalist id="scrapbook-category-options">
                     {tagOptions.map((opt) => (
@@ -603,8 +579,8 @@ export function ScrapbookManager({
                 </label>
               </div>
 
-              <label className="block space-y-1 text-sm">
-                <span className="font-medium">Photo Story / Guest Memory *</span>
+              <label className="block space-y-1 text-[11px] sm:text-sm">
+                <span className="font-medium block">Photo Story / Guest Memory *</span>
                 <input
                   type="text"
                   required
@@ -612,15 +588,15 @@ export function ScrapbookManager({
                   value={form.caption}
                   onChange={(e) => setForm({ ...form, caption: e.target.value })}
                   placeholder="Golden hour cheetah tracks before breakfast by the Mara River."
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20"
+                  className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20 text-xs sm:text-sm"
                 />
               </label>
 
               {/* Non-tech visual tilt & crop buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
+                <div className="space-y-1 text-[11px] sm:text-sm">
                   <span className="font-medium block">Print Tilt</span>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-4 sm:grid-cols-2 gap-1 sm:gap-1.5">
                     {TILT_OPTIONS.map((t) => {
                       const active = form.tilt === t.value;
                       return (
@@ -628,7 +604,7 @@ export function ScrapbookManager({
                           key={t.value}
                           type="button"
                           onClick={() => setForm({ ...form, tilt: t.value })}
-                          className={`min-h-[38px] px-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                          className={`min-h-[32px] sm:min-h-[38px] px-1.5 sm:px-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium border transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
                               : 'bg-[#F4EFE5]/60 text-[#122117] border-[#1B2E1F]/15 hover:border-[#B8613B]'
@@ -641,9 +617,9 @@ export function ScrapbookManager({
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-sm">
+                <div className="space-y-1 text-[11px] sm:text-sm">
                   <span className="font-medium block">Frame Shape</span>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
                     {RATIO_OPTIONS.map((r) => {
                       const active = (form.frameRatio ?? 'portrait') === r.value;
                       return (
@@ -653,7 +629,7 @@ export function ScrapbookManager({
                           onClick={() =>
                             setForm({ ...form, frameRatio: r.value })
                           }
-                          className={`min-h-[38px] px-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                          className={`min-h-[32px] sm:min-h-[38px] px-1.5 sm:px-2 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium border transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#1B2E1F] text-[#FFFCF5] border-[#1B2E1F]'
                               : 'bg-[#F4EFE5]/60 text-[#122117] border-[#1B2E1F]/15 hover:border-[#B8613B]'
@@ -668,18 +644,18 @@ export function ScrapbookManager({
               </div>
 
               {/* Photo Stack (up to 5 total) & Optional Video */}
-              <div className="space-y-3 text-sm bg-[#F4EFE5]/55 rounded-2xl p-3.5 border border-[#1B2E1F]/10">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label htmlFor="scrapbook-cover-url" className="font-medium">
-                      Photo 1 · Cover Photo (upload or paste https:// /images/...)
+              <div className="space-y-2 sm:space-y-3 text-xs sm:text-sm bg-[#F4EFE5]/55 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 border border-[#1B2E1F]/10">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <label htmlFor="scrapbook-cover-url" className="font-medium text-[11px] sm:text-xs">
+                      Photo 1 · Cover (upload or link)
                     </label>
                     {isSupabaseConfigured ? (
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] transition-colors cursor-pointer">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#122117] transition-colors cursor-pointer">
                         {uploadingTarget === 'cover' ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="w-3 h-3 animate-spin" />
                         ) : (
-                          <Upload className="w-3.5 h-3.5" />
+                          <Upload className="w-3 h-3" />
                         )}
                         <span>{uploadingTarget === 'cover' ? 'Uploading...' : 'Upload Photo'}</span>
                         <input
@@ -698,21 +674,21 @@ export function ScrapbookManager({
                     maxLength={500}
                     value={form.imageUrl ?? ''}
                     onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                    placeholder="https://... or /images/scrapbook/mara-lioness-cruiser.jpg"
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
+                    placeholder="https://... or /images/scrapbook/..."
+                    className="w-full min-h-[34px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-[11px] sm:text-xs"
                   />
                 </div>
 
-                <div className="space-y-2 pt-1 border-t border-[#1B2E1F]/10">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5">
+                <div className="space-y-1.5 pt-1.5 border-t border-[#1B2E1F]/10">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[11px] sm:text-xs font-medium text-[#122117] inline-flex items-center gap-1">
                       <Layers className="w-3.5 h-3.5 text-[#B8613B]" />
-                      Stack up to 5 photos ({1 + (form.galleryUrls ?? []).length} of 5)
+                      Stack ({1 + (form.galleryUrls ?? []).length}/5)
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       {isSupabaseConfigured ? (
                         <label
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#9c4f2e] transition-colors ${
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#9c4f2e] transition-colors ${
                             (form.galleryUrls ?? []).length >= 4 || uploadingTarget !== null
                               ? 'opacity-40 pointer-events-none'
                               : 'cursor-pointer'
@@ -723,7 +699,7 @@ export function ScrapbookManager({
                           ) : (
                             <Upload className="w-3 h-3" />
                           )}
-                          <span>{uploadingTarget === 'stack' ? 'Uploading...' : 'Upload photo'}</span>
+                          <span>{uploadingTarget === 'stack' ? 'Uploading...' : 'Upload'}</span>
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -742,7 +718,7 @@ export function ScrapbookManager({
                             galleryUrls: [...(form.galleryUrls ?? []), ''],
                           })
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] disabled:opacity-40 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#122117] disabled:opacity-40 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         Add link
@@ -751,7 +727,7 @@ export function ScrapbookManager({
                   </div>
 
                   {(form.galleryUrls ?? []).map((url, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="flex items-center gap-1.5">
                       <input
                         type="text"
                         maxLength={500}
@@ -761,9 +737,9 @@ export function ScrapbookManager({
                           next[idx] = e.target.value;
                           setForm({ ...form, galleryUrls: next });
                         }}
-                        placeholder={`Photo ${idx + 2} https:// or /images/... link`}
+                        placeholder={`Photo ${idx + 2} link`}
                         aria-label={`Extra photo ${idx + 2} web link`}
-                        className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
+                        className="flex-1 min-w-0 min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-[11px] sm:text-xs"
                       />
                       <button
                         type="button"
@@ -772,7 +748,7 @@ export function ScrapbookManager({
                           setForm({ ...form, galleryUrls: next });
                         }}
                         aria-label={`Remove photo ${idx + 2}`}
-                        className="w-9 h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#B8613B]/10 text-[#8a3a1d] cursor-pointer shrink-0"
+                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#B8613B]/10 text-[#8a3a1d] cursor-pointer shrink-0"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -780,17 +756,17 @@ export function ScrapbookManager({
                   ))}
                 </div>
 
-                <div className="space-y-1.5 pt-2 border-t border-[#1B2E1F]/10">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-1 pt-1.5 border-t border-[#1B2E1F]/10">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <label
                       htmlFor="scrapbook-video-url"
-                      className="text-xs font-medium text-[#122117] inline-flex items-center gap-1.5"
+                      className="text-[11px] sm:text-xs font-medium text-[#122117] inline-flex items-center gap-1"
                     >
                       <Play className="w-3.5 h-3.5 text-[#B8613B]" />
-                      Optional Video Clip (upload MP4/WebM or paste link)
+                      Video Clip (MP4/WebM)
                     </label>
                     {isSupabaseConfigured ? (
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[11px] font-semibold hover:bg-[#122117] transition-colors cursor-pointer">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#122117] transition-colors cursor-pointer">
                         {uploadingTarget === 'video' ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
                         ) : (
@@ -814,21 +790,17 @@ export function ScrapbookManager({
                     value={form.videoUrl ?? ''}
                     onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
                     placeholder="/videos/safari-cruiser-dirt-road.mp4 or https://..."
-                    className="w-full min-h-[38px] px-3 rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-xs"
+                    className="w-full min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#FFFCF5] border border-[#1B2E1F]/20 font-mono text-[11px] sm:text-xs"
                   />
                 </div>
-
-                <p className="text-[11px] text-[#1B2E1F]/65">
-                  Leave Photo 1 empty to use an expedition photograph below.
-                </p>
               </div>
 
               {/* Visual Clickable Photo Thumbnail Picker */}
-              <div className="space-y-1.5 text-sm">
+              <div className="space-y-1 text-[11px] sm:text-sm">
                 <span className="font-medium block">
-                  House Photo Library (tap a photo)
+                  House Photo Fallback (tap to choose)
                 </span>
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-[190px] overflow-y-auto p-1">
+                <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 sm:gap-2 max-h-[112px] sm:max-h-[190px] overflow-y-auto p-0.5 sm:p-1">
                   {IMAGE_KEY_OPTIONS.map((opt) => {
                     const active = form.imageKey === opt.value;
                     return (
@@ -838,7 +810,7 @@ export function ScrapbookManager({
                         onClick={() =>
                           setForm({ ...form, imageKey: opt.value as ImageKey })
                         }
-                        className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                        className={`relative aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
                           active
                             ? 'border-[#B8613B] ring-2 ring-[#B8613B]/35'
                             : 'border-transparent hover:border-[#1B2E1F]/35'
@@ -850,8 +822,8 @@ export function ScrapbookManager({
                           className="w-full h-full"
                         />
                         {active ? (
-                          <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#B8613B] text-[#FFFCF5] inline-flex items-center justify-center">
-                            <Check className="w-3 h-3" />
+                          <span className="absolute top-1 right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#B8613B] text-[#FFFCF5] inline-flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                           </span>
                         ) : null}
                       </button>
@@ -860,9 +832,9 @@ export function ScrapbookManager({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                <label className="space-y-1 text-sm">
-                  <span className="font-medium">Film Corner Stamp</span>
+              <div className="grid grid-cols-2 gap-2 sm:gap-4 items-center">
+                <label className="space-y-1 text-[11px] sm:text-sm">
+                  <span className="font-medium block">Film Corner Stamp</span>
                   <input
                     type="text"
                     maxLength={30}
@@ -871,11 +843,11 @@ export function ScrapbookManager({
                       setForm({ ...form, frameCode: e.target.value })
                     }
                     placeholder="35MM · #07"
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20 font-mono text-xs"
+                    className="w-full min-h-[36px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/50 border border-[#1B2E1F]/20 font-mono text-xs"
                   />
                 </label>
 
-                <label className="inline-flex items-center gap-2.5 text-sm cursor-pointer sm:pt-5">
+                <label className="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer pt-4">
                   <input
                     type="checkbox"
                     checked={form.published}
@@ -884,14 +856,14 @@ export function ScrapbookManager({
                     }
                     className="w-4 h-4 accent-[#1B2E1F]"
                   />
-                  <span>Show live in Client Scrapbook</span>
+                  <span>Live in Scrapbook</span>
                 </label>
               </div>
             </div>
 
-            {/* Live tilted Polaroid preview */}
-            <div className="lg:col-span-4 bg-[#EAE3D5] rounded-2xl p-6 flex flex-col items-center justify-center border border-[#1B2E1F]/12">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[#1B2E1F]/60 mb-4">
+            {/* Live tilted Polaroid preview — compact strip on mobile, Polaroid sidebar on desktop */}
+            <div className="lg:col-span-4 bg-[#EAE3D5] rounded-xl sm:rounded-2xl p-3 sm:p-6 flex flex-row lg:flex-col items-center justify-start lg:justify-center gap-3 lg:gap-0 border border-[#1B2E1F]/12">
+              <p className="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-[#1B2E1F]/60 mb-4">
                 Live Print Preview
               </p>
               {(() => {
@@ -899,25 +871,25 @@ export function ScrapbookManager({
                 const previewStackTotal = 1 + previewExtrasCount;
                 const previewHasVideo = Boolean((form.videoUrl ?? '').trim());
                 return (
-                  <div className="relative w-48">
+                  <div className="relative w-24 sm:w-32 lg:w-48 shrink-0">
                     {previewStackTotal >= 3 ? (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 bg-[#E6DEC9] border border-[#122117]/10 -rotate-[5deg] translate-x-1.5 translate-y-2 shadow-sm"
+                        className="absolute inset-0 bg-[#E6DEC9] border border-[#122117]/10 -rotate-[5deg] translate-x-1 translate-y-1.5 shadow-sm"
                       />
                     ) : null}
                     {previewStackTotal >= 2 || previewHasVideo ? (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 bg-[#F3ECD9] border border-[#122117]/10 rotate-[3.5deg] -translate-x-1 translate-y-1.5 shadow-sm"
+                        className="absolute inset-0 bg-[#F3ECD9] border border-[#122117]/10 rotate-[3.5deg] -translate-x-1 translate-y-1 shadow-sm"
                       />
                     ) : null}
                     <div
-                      className={`relative z-10 w-48 bg-[#FFFCF5] p-2.5 pb-4 shadow-[0_14px_28px_-10px_rgba(18,33,23,0.28)] border border-[#122117]/10 transition-transform ${previewTilt}`}
+                      className={`relative z-10 w-full bg-[#FFFCF5] p-1.5 pb-2.5 lg:p-2.5 lg:pb-4 shadow-[0_14px_28px_-10px_rgba(18,33,23,0.28)] border border-[#122117]/10 transition-transform ${previewTilt}`}
                     >
                       <span
                         aria-hidden="true"
-                        className="absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3.5 bg-[#E3C98B]/80 border border-[#122117]/10"
+                        className="hidden lg:block absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3.5 bg-[#E3C98B]/80 border border-[#122117]/10"
                       />
                       <div
                         className={`relative w-full ${previewRatio} overflow-hidden bg-[#122117]`}
@@ -929,25 +901,25 @@ export function ScrapbookManager({
                           className="w-full h-full"
                         />
                         {previewStackTotal > 1 || previewHasVideo ? (
-                          <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+                          <div className="absolute top-1 left-1 flex items-center gap-1">
                             {previewStackTotal > 1 ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-[#FFFCF5] font-mono text-[9px] tabular-nums">
+                              <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/70 text-[#FFFCF5] font-mono text-[8px] lg:text-[9px] tabular-nums">
                                 <Layers className="w-2.5 h-2.5" />
                                 {previewStackTotal}
                               </span>
                             ) : null}
                             {previewHasVideo ? (
-                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#C9A35A] text-[#0B140E]">
-                                <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
+                              <span className="inline-flex items-center justify-center w-4 h-4 lg:w-5 lg:h-5 rounded-full bg-[#C9A35A] text-[#0B140E]">
+                                <Play className="w-2 h-2 lg:w-2.5 lg:h-2.5 fill-current ml-0.5" />
                               </span>
                             ) : null}
                           </div>
                         ) : null}
-                        <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] px-1.5 py-0.5 bg-[#0B140E]/70 text-[#F4EFE5]">
+                        <span className="hidden lg:inline-block absolute bottom-1.5 left-1.5 font-mono text-[9px] px-1.5 py-0.5 bg-[#0B140E]/70 text-[#F4EFE5]">
                           {form.frameCode || '35MM'}
                         </span>
                       </div>
-                      <div className="pt-2 space-y-0.5">
+                      <div className="hidden lg:block pt-2 space-y-0.5">
                         <p className="font-mono text-[10px] uppercase tracking-wider text-[#B8613B] truncate">
                           {form.location || 'Location'}
                         </p>
@@ -959,21 +931,32 @@ export function ScrapbookManager({
                   </div>
                 );
               })()}
+              <div className="lg:hidden min-w-0 space-y-0.5">
+                <p className="font-mono text-[9px] uppercase tracking-wider text-[#1B2E1F]/60">
+                  Live Print Preview · {form.frameCode || '35MM'}
+                </p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#B8613B] truncate">
+                  {form.location || 'Location'}
+                </p>
+                <p className="font-display text-sm leading-snug text-[#122117] line-clamp-2">
+                  {form.caption || 'Write a short roll-camera memory here...'}
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2 border-t border-[#1B2E1F]/10">
+          <div className="flex flex-row gap-2 sm:gap-3 pt-2 border-t border-[#1B2E1F]/10">
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] px-6 py-2 rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[40px] sm:min-h-[44px] px-5 sm:px-6 py-2 rounded-lg sm:rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-xs sm:text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Photo Print'}
             </button>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="min-h-[44px] px-5 py-2 rounded-xl border border-[#1B2E1F]/20 text-sm cursor-pointer"
+              className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 py-2 rounded-lg sm:rounded-xl border border-[#1B2E1F]/20 text-xs sm:text-sm cursor-pointer"
             >
               Cancel
             </button>

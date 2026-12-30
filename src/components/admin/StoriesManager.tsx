@@ -1,9 +1,11 @@
-import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { Loader2, Pencil, Plus, Trash2, Upload, Video, X } from 'lucide-react';
+import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 import { removeStory, saveStory, slugify } from '../../lib/cmsService';
 import { IMAGE_KEY_OPTIONS } from '../../lib/media';
+import { isSupabaseConfigured, uploadSafariMediaFile } from '../../lib/supabase';
 import { ImageKey, Story } from '../../lib/types';
 import { VisualPlate } from '../VisualPlate';
+import { AdminFilterBar } from './AdminFilterBar';
 import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface StoriesManagerProps {
@@ -42,6 +44,7 @@ export function StoriesManager({
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_STORY);
   const [saving, setSaving] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<'cover' | 'video' | null>(null);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
@@ -96,9 +99,42 @@ export function StoriesManager({
     setFormOpen(true);
   };
 
+  const handleUploadMedia = async (
+    e: ChangeEvent<HTMLInputElement>,
+    target: 'cover' | 'video'
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setUploadingTarget(target);
+    try {
+      const publicUrl = await uploadSafariMediaFile(
+        file,
+        target === 'video' ? 'video' : 'image',
+        'stories'
+      );
+      if (target === 'cover') {
+        setForm((prev) => ({ ...prev, coverImageUrl: publicUrl }));
+        onStatus('Story cover photo uploaded to Supabase Storage.');
+      } else {
+        setForm((prev) => ({ ...prev, videoUrl: publicUrl }));
+        onStatus('Story video reel uploaded to Supabase Storage.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to upload file.');
+    } finally {
+      setUploadingTarget(null);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (uploadingTarget) {
+      setError('Please wait for the media upload to finish before saving.');
+      return;
+    }
     if (form.title.trim().length < 3 || form.body.trim().length < 20) {
       setError('Title (3+ chars) and story text (20+ chars) are required.');
       return;
@@ -204,62 +240,62 @@ export function StoriesManager({
       {formOpen ? (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-xl p-6 space-y-4 shadow-sm"
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-xl p-3.5 sm:p-6 space-y-2.5 sm:space-y-4 shadow-sm"
         >
-          <div className="flex items-center justify-between pb-3 border-b border-[#1B2E1F]/12">
-            <h3 className="font-display text-xl text-[#122117]">
+          <div className="flex items-center justify-between pb-2 sm:pb-3 border-b border-[#1B2E1F]/12">
+            <h3 className="font-display text-lg sm:text-xl text-[#122117]">
               {editingId ? 'Edit story' : 'Write field story'}
             </h3>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
               aria-label="Close story editor"
-              className="w-10 h-10 inline-flex items-center justify-center border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer"
+              className="w-8 h-8 sm:w-10 sm:h-10 inline-flex items-center justify-center rounded-lg border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Title</span>
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+            <label className="col-span-2 sm:col-span-1 space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Title</span>
               <input
                 type="text"
                 required
                 maxLength={140}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Kicker</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Kicker</span>
               <input
                 type="text"
                 maxLength={60}
                 value={form.kicker ?? ''}
                 onChange={(e) => setForm({ ...form, kicker: e.target.value })}
-                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Location</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Location</span>
               <input
                 type="text"
                 maxLength={80}
                 value={form.location ?? ''}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Visual plate</span>
+            <label className="col-span-2 sm:col-span-1 space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Visual plate</span>
               <select
                 value={form.imageKey}
                 onChange={(e) =>
                   setForm({ ...form, imageKey: e.target.value as ImageKey })
                 }
-                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               >
                 {IMAGE_KEY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -268,9 +304,35 @@ export function StoriesManager({
                 ))}
               </select>
             </label>
-            <label className="md:col-span-2 space-y-1 text-sm">
-              <span className="font-medium">Custom cover photo URL (optional https://)</span>
+            <div className="col-span-2 sm:col-span-1 space-y-1 text-[11px] sm:text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <label htmlFor="story-cover-url" className="font-medium block">
+                  Cover photo URL (optional)
+                </label>
+                {isSupabaseConfigured ? (
+                  <label
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#122117] transition-colors ${
+                      uploadingTarget !== null ? 'opacity-45 pointer-events-none' : 'cursor-pointer'
+                    }`}
+                  >
+                    {uploadingTarget === 'cover' ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Upload className="w-3 h-3" />
+                    )}
+                    <span>{uploadingTarget === 'cover' ? 'Uploading...' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploadingTarget !== null}
+                      onChange={(e) => void handleUploadMedia(e, 'cover')}
+                      className="sr-only"
+                    />
+                  </label>
+                ) : null}
+              </div>
               <input
+                id="story-cover-url"
                 type="url"
                 maxLength={500}
                 value={form.coverImageUrl ?? ''}
@@ -278,51 +340,77 @@ export function StoriesManager({
                   setForm({ ...form, coverImageUrl: e.target.value })
                 }
                 placeholder="https://images.example.com/field-dispatch.jpg"
-                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
               />
-            </label>
-            <label className="md:col-span-2 space-y-1 text-sm">
-              <span className="font-medium">Optional video reel (https:// or /videos/clip.mp4)</span>
+            </div>
+            <div className="col-span-2 sm:col-span-1 space-y-1 text-[11px] sm:text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <label htmlFor="story-video-url" className="font-medium block">
+                  Video reel (optional)
+                </label>
+                {isSupabaseConfigured ? (
+                  <label
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#B8613B] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#9c4f2e] transition-colors ${
+                      uploadingTarget !== null ? 'opacity-45 pointer-events-none' : 'cursor-pointer'
+                    }`}
+                  >
+                    {uploadingTarget === 'video' ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Video className="w-3 h-3" />
+                    )}
+                    <span>{uploadingTarget === 'video' ? 'Uploading...' : 'Upload Video'}</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      disabled={uploadingTarget !== null}
+                      onChange={(e) => void handleUploadMedia(e, 'video')}
+                      className="sr-only"
+                    />
+                  </label>
+                ) : null}
+              </div>
               <input
+                id="story-video-url"
                 type="text"
                 maxLength={500}
                 value={form.videoUrl ?? ''}
                 onChange={(e) =>
                   setForm({ ...form, videoUrl: e.target.value })
                 }
-                placeholder="/videos/safari-cruiser-dirt-road.mp4 or https://youtu.be/..."
-                className="w-full min-h-[44px] px-3 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
+                placeholder="/videos/clip.mp4 or https://..."
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
               />
-            </label>
+            </div>
           </div>
 
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">Excerpt</span>
+          <label className="block space-y-1 text-[11px] sm:text-sm">
+            <span className="font-medium block">Excerpt</span>
             <textarea
               required
               rows={2}
               maxLength={400}
               value={form.excerpt}
               onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-              className="w-full px-3 py-2 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+              className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
             />
           </label>
 
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">
+          <label className="block space-y-1 text-[11px] sm:text-sm">
+            <span className="font-medium block">
               Body copy (separate paragraphs with blank lines)
             </span>
             <textarea
               required
-              rows={7}
+              rows={4}
               maxLength={4000}
               value={form.body}
               onChange={(e) => setForm({ ...form, body: e.target.value })}
-              className="w-full px-3 py-2 bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+              className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
             />
           </label>
 
-          <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
             <input
               type="checkbox"
               checked={form.published}
@@ -332,18 +420,18 @@ export function StoriesManager({
             <span>Published publicly</span>
           </label>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-row gap-2 sm:gap-3 pt-1">
             <button
               type="submit"
-              disabled={saving}
-              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+              disabled={saving || uploadingTarget !== null}
+              className="flex-1 sm:flex-none min-h-[40px] sm:min-h-[42px] px-5 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-xs sm:text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save story'}
             </button>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="min-h-[42px] px-4 py-2 rounded-lg border border-[#1B2E1F]/22 text-sm hover:bg-[#F4EFE5] cursor-pointer"
+              className="min-h-[40px] sm:min-h-[42px] px-4 py-2 rounded-lg border border-[#1B2E1F]/22 text-xs sm:text-sm hover:bg-[#F4EFE5] cursor-pointer"
             >
               Cancel
             </button>
@@ -351,55 +439,28 @@ export function StoriesManager({
         </form>
       ) : null}
 
-      {/* Search & filter bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search
-            aria-hidden="true"
-            className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              pagination.setPage(1);
-            }}
-            placeholder="Search title, place, excerpt..."
-            aria-label="Search stories"
-            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
-          />
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'published', label: 'Published' },
-              { id: 'draft', label: 'Draft' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(opt.id);
-                pagination.setPage(1);
-              }}
-              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                statusFilter === opt.id
-                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
-        <span className="font-mono text-[11px] text-[#1B2E1F]/65 tabular-nums sm:ml-auto whitespace-nowrap">
-          {filteredStories.length} of {stories.length}
-        </span>
-      </div>
+      <AdminFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          pagination.setPage(1);
+        }}
+        searchPlaceholder="Search title, place, excerpt..."
+        searchAriaLabel="Search stories"
+        tabs={[
+          { id: 'all', label: 'All' },
+          { id: 'published', label: 'Published' },
+          { id: 'draft', label: 'Draft' },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={(id) => {
+          setStatusFilter(id as 'all' | 'published' | 'draft');
+          pagination.setPage(1);
+        }}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        countText={`${filteredStories.length} of ${stories.length}`}
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {pagination.pageItems.length === 0 ? (

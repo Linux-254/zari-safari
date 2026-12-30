@@ -328,23 +328,23 @@ export function JourneyDetailPage() {
           </div>
 
           {/* Sticky borderless smoked-glass planning card */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-28 rounded-3xl glass-surface p-6 sm:p-8 space-y-6">
-            <div className="space-y-1">
-              <p className="font-mono text-xs text-[#C9A35A]">Direct planning</p>
-              <h2 className="font-display text-2xl sm:text-3xl text-[#FFFCF5]">
+          <aside className="lg:col-span-5 lg:sticky lg:top-28 rounded-2xl sm:rounded-3xl glass-surface p-3.5 sm:p-8 space-y-2.5 sm:space-y-6">
+            <div className="space-y-0.5 sm:space-y-1">
+              <p className="font-mono text-[10.5px] sm:text-xs text-[#C9A35A]">Direct planning</p>
+              <h2 className="font-display text-lg sm:text-3xl text-[#FFFCF5] leading-snug">
                 Ask about {tour.name}
               </h2>
-              <p className="text-xs text-[#F4EFE5]/74 leading-relaxed pt-1">
+              <p className="text-[10.5px] sm:text-xs text-[#F4EFE5]/74 leading-snug sm:leading-relaxed pt-0.5">
                 No payment or binding booking is made here. We check live dates
                 and reply personally on WhatsApp.
               </p>
             </div>
 
             {readyUrl ? (
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
+              <div className="space-y-2.5 sm:space-y-4">
+                <div className="flex items-start gap-2.5 sm:gap-3">
                   <CheckCircle2 className="w-5 h-5 text-[#C9A35A] shrink-0 mt-0.5" />
-                  <p className="text-sm text-[#F4EFE5]/84 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#F4EFE5]/84 leading-relaxed">
                     Thank you. Your inquiry has been logged for our Mombasa team.
                     Send the prefilled WhatsApp note below to start chatting.
                   </p>
@@ -353,7 +353,7 @@ export function JourneyDetailPage() {
                   href={readyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full min-h-[46px] px-6 py-2.5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-sm font-semibold hover:bg-[#C9A35A] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 w-full min-h-[38px] sm:min-h-[46px] px-5 sm:px-6 py-2 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#C9A35A] transition-colors"
                 >
                   Open WhatsApp message
                   <ArrowUpRight className="w-4 h-4" />
@@ -361,64 +361,64 @@ export function JourneyDetailPage() {
                 <button
                   type="button"
                   onClick={() => setReadyUrl(null)}
-                  className="w-full min-h-[44px] rounded-full bg-white/[0.08] text-sm text-[#FFFCF5] hover:bg-white/[0.16] transition-colors cursor-pointer"
+                  className="w-full min-h-[38px] sm:min-h-[44px] rounded-full bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] hover:bg-white/[0.16] transition-colors cursor-pointer"
                 >
                   Edit inquiry details
                 </button>
               </div>
             ) : (
-              <form onSubmit={handlePlanSubmit} className="space-y-4">
+              <form onSubmit={handlePlanSubmit} className="space-y-2 sm:space-y-4">
                 {error ? (
                   <p
                     role="alert"
-                    className="text-xs rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-4 py-3"
+                    className="text-xs rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-3 py-2 sm:px-4 sm:py-3"
                   >
                     {error}
                   </p>
                 ) : null}
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="detail-name"
-                    className="block text-xs font-medium text-[#F4EFE5]/85"
-                  >
-                    Your name
-                  </label>
-                  <input
-                    id="detail-name"
-                    type="text"
-                    required
-                    maxLength={100}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Full name"
-                    className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                  />
-                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-4">
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <label
+                      htmlFor="detail-name"
+                      className="block text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
+                    >
+                      Your name
+                    </label>
+                    <input
+                      id="detail-name"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full min-h-[34px] sm:min-h-[44px] px-2.5 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                    />
+                  </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="detail-phone"
-                    className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
-                  >
-                    Phone / WhatsApp (optional)
-                  </label>
-                  <input
-                    id="detail-phone"
-                    type="tel"
-                    maxLength={40}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+254 700 000 000"
-                    className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                  />
-                </div>
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <label
+                      htmlFor="detail-phone"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
+                    >
+                      Phone / WhatsApp
+                    </label>
+                    <input
+                      id="detail-phone"
+                      type="tel"
+                      maxLength={40}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+254 700 000 000"
+                      className="w-full min-h-[34px] sm:min-h-[44px] px-2.5 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                    />
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="detail-date"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
                     >
                       Preferred date
                     </label>
@@ -427,13 +427,14 @@ export function JourneyDetailPage() {
                       type="date"
                       value={preferredDate}
                       onChange={(e) => setPreferredDate(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12] [color-scheme:dark]"
+                      className="w-full min-h-[34px] sm:min-h-[44px] px-2 sm:px-3.5 py-1 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12] [color-scheme:dark]"
                     />
                   </div>
-                  <div className="space-y-1.5">
+
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="detail-group"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
                     >
                       Travelers
                     </label>
@@ -448,81 +449,81 @@ export function JourneyDetailPage() {
                           Math.max(1, Math.min(50, Number(e.target.value) || 1))
                         )
                       }
-                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.08] font-price text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12]"
+                      className="w-full min-h-[34px] sm:min-h-[44px] px-2.5 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] font-price text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12]"
                     />
                   </div>
-                </div>
 
-                {!preferredDate ? (
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="detail-timing"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
-                    >
-                      Or approximate month
-                    </label>
-                    <input
-                      id="detail-timing"
-                      type="text"
-                      maxLength={100}
-                      value={timing}
-                      onChange={(e) => setTiming(e.target.value)}
-                      placeholder="e.g. July 2027 or flexible"
-                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
-                    />
-                  </div>
-                ) : null}
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="detail-budget"
-                    className="block font-coast text-xs font-medium text-[#F4EFE5]/85"
-                  >
-                    Estimated budget range
-                  </label>
-                  <select
-                    id="detail-budget"
-                    value={budgetRange}
-                    onChange={(e) => setBudgetRange(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12] cursor-pointer"
-                  >
-                    <option value="" className="bg-[#0E1B13]">
-                      Select a budget...
-                    </option>
-                    {BUDGET_RANGE_OPTIONS.map((opt) => (
-                      <option
-                        key={opt.value}
-                        value={opt.value}
-                        className="bg-[#0E1B13] text-[#FFFCF5]"
+                  {!preferredDate ? (
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <label
+                        htmlFor="detail-timing"
+                        className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
                       >
-                        {opt.label}
+                        Or approx. month
+                      </label>
+                      <input
+                        id="detail-timing"
+                        type="text"
+                        maxLength={100}
+                        value={timing}
+                        onChange={(e) => setTiming(e.target.value)}
+                        placeholder="e.g. July 2027"
+                        className="w-full min-h-[34px] sm:min-h-[44px] px-2.5 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className={`space-y-0.5 sm:space-y-1 ${!preferredDate ? '' : 'col-span-2'}`}>
+                    <label
+                      htmlFor="detail-budget"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
+                    >
+                      Estimated budget
+                    </label>
+                    <select
+                      id="detail-budget"
+                      value={budgetRange}
+                      onChange={(e) => setBudgetRange(e.target.value)}
+                      className="w-full min-h-[34px] sm:min-h-[44px] px-2 sm:px-3.5 py-1 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:bg-white/[0.12] cursor-pointer"
+                    >
+                      <option value="" className="bg-[#0E1B13]">
+                        Select budget...
                       </option>
-                    ))}
-                  </select>
+                      {BUDGET_RANGE_OPTIONS.map((opt) => (
+                        <option
+                          key={opt.value}
+                          value={opt.value}
+                          className="bg-[#0E1B13] text-[#FFFCF5]"
+                        >
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-0.5 sm:space-y-1">
                   <label
                     htmlFor="detail-notes"
-                    className="block text-xs font-medium text-[#F4EFE5]/85"
+                    className="block text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/85"
                   >
                     Questions or route notes (optional)
                   </label>
                   <textarea
                     id="detail-notes"
-                    rows={3}
+                    rows={2}
                     maxLength={1500}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Interested in adding coastal days, gear questions, or arrival dates..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
+                    placeholder="Coastal days, gear questions, or arrival dates..."
+                    className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.12]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 w-full min-h-[46px] px-6 py-2.5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-sm font-semibold hover:bg-[#C9A35A] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 w-full min-h-[38px] sm:min-h-[46px] px-5 sm:px-6 py-2 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#C9A35A] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Saving note...' : 'Continue to WhatsApp'}
                   <ArrowUpRight className="w-4 h-4" />

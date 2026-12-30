@@ -5,17 +5,19 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Loader2,
   Pencil,
   Plus,
-  Search,
   Star,
   Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 import { removeTour, saveTour, slugify } from '../../lib/cmsService';
 import { IMAGE_KEY_OPTIONS } from '../../lib/media';
+import { isSupabaseConfigured, uploadSafariMediaFile } from '../../lib/supabase';
 import {
   DEFAULT_TOUR_CATEGORIES,
   ImageKey,
@@ -24,6 +26,7 @@ import {
   Tour,
 } from '../../lib/types';
 import { VisualPlate } from '../VisualPlate';
+import { AdminFilterBar } from './AdminFilterBar';
 import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface ToursManagerProps {
@@ -83,6 +86,7 @@ export function ToursManager({
   const [excludedText, setExcludedText] = useState('');
   const [itineraryText, setItineraryText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -308,9 +312,30 @@ export function ToursManager({
     }
   };
 
+  const handleUploadCover = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setUploadingCover(true);
+    try {
+      const publicUrl = await uploadSafariMediaFile(file, 'image', 'tours');
+      setForm((prev) => ({ ...prev, coverImageUrl: publicUrl }));
+      onStatus('Journey cover photo uploaded to Supabase Storage.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to upload photo.');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (uploadingCover) {
+      setError('Please wait for the cover photo upload to finish before saving.');
+      return;
+    }
     if (form.name.trim().length < 2 || form.summary.trim().length < 10) {
       setError('Name and a summary of at least 10 characters are required.');
       return;
@@ -473,31 +498,30 @@ export function ToursManager({
       {formOpen ? (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FFFCF5] border border-[#1B2E1F]/20 rounded-xl p-5 sm:p-7 space-y-5 shadow-sm"
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/20 rounded-xl p-3.5 sm:p-7 space-y-3 sm:space-y-5 shadow-sm"
         >
-          <div className="flex items-center justify-between pb-4 border-b border-[#1B2E1F]/12">
+          <div className="flex items-center justify-between pb-2.5 sm:pb-4 border-b border-[#1B2E1F]/12">
             <div>
-              <h3 className="font-display text-xl sm:text-2xl text-[#122117]">
+              <h3 className="font-display text-lg sm:text-2xl text-[#122117]">
                 {editingId ? 'Edit offering' : 'New journey or service'}
               </h3>
-              <p className="text-xs text-[#1B2E1F]/65 mt-0.5">
-                Any new category you enter automatically appears as a filter on
-                the public Journeys page.
+              <p className="text-[11px] sm:text-xs text-[#1B2E1F]/65 mt-0.5 leading-snug">
+                New categories automatically appear in public filters.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
               aria-label="Close editor"
-              className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer shrink-0"
+              className="w-8 h-8 sm:w-10 sm:h-10 inline-flex items-center justify-center rounded-lg border border-[#1B2E1F]/20 hover:bg-[#F4EFE5] cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <label className="space-y-1 text-sm md:col-span-2 lg:col-span-2">
-              <span className="font-medium">Title</span>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
+            <label className="space-y-1 text-[11px] sm:text-sm col-span-2 lg:col-span-2">
+              <span className="font-medium block">Title</span>
               <input
                 type="text"
                 required
@@ -505,31 +529,31 @@ export function ToursManager({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Private Sunset Yacht Party — Tudor Creek"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">URL slug</span>
+            <label className="space-y-1 text-[11px] sm:text-sm col-span-2 lg:col-span-1">
+              <span className="font-medium block">URL slug</span>
               <input
                 type="text"
                 maxLength={100}
                 value={form.slug}
                 onChange={(e) => setForm({ ...form, slug: e.target.value })}
                 placeholder="auto-generated"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs"
               />
             </label>
 
-            <label className="space-y-1 text-sm md:col-span-2">
-              <span className="font-medium">Category / Service line (pick or type any new one)</span>
+            <label className="space-y-1 text-[11px] sm:text-sm col-span-2">
+              <span className="font-medium block">Category / Service line</span>
               <input
                 list="service-category-options"
                 required
                 maxLength={60}
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                placeholder="e.g. Yacht Parties & Charters, Private Events, Wildlife Safari"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                placeholder="e.g. Yacht Parties & Charters, Wildlife Safari"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
               <datalist id="service-category-options">
                 {allCategoryOptions.map((cat) => (
@@ -538,20 +562,20 @@ export function ToursManager({
               </datalist>
             </label>
 
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Display label (optional)</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Display label</span>
               <input
                 type="text"
                 maxLength={40}
                 value={form.offeringTag ?? ''}
                 onChange={(e) => setForm({ ...form, offeringTag: e.target.value })}
                 placeholder="e.g. Private Charter"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
 
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Location label</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Location label</span>
               <input
                 type="text"
                 required
@@ -559,28 +583,28 @@ export function ToursManager({
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
                 placeholder="Maasai Mara, Kenya"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Country</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Country</span>
               <input
                 type="text"
                 required
                 maxLength={60}
                 value={form.country}
                 onChange={(e) => setForm({ ...form, country: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Mood match (Trip Finder)</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Mood match</span>
               <select
                 value={form.moodKey}
                 onChange={(e) =>
                   setForm({ ...form, moodKey: e.target.value as MoodKey })
                 }
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               >
                 <option value="wildlife">Wildlife in the golden grass</option>
                 <option value="coast">Salt air and slow mornings</option>
@@ -589,8 +613,8 @@ export function ToursManager({
               </select>
             </label>
 
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Duration</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Duration</span>
               <input
                 type="text"
                 required
@@ -598,11 +622,11 @@ export function ToursManager({
                 value={form.duration}
                 onChange={(e) => setForm({ ...form, duration: e.target.value })}
                 placeholder="4 days / 4 hours"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Capacity / Group size</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Group size</span>
               <input
                 type="text"
                 required
@@ -610,45 +634,45 @@ export function ToursManager({
                 value={form.groupSize}
                 onChange={(e) => setForm({ ...form, groupSize: e.target.value })}
                 placeholder="Max 8 / Up to 30"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Style / Difficulty</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Style / Difficulty</span>
               <input
                 type="text"
                 maxLength={40}
                 value={form.difficulty ?? ''}
                 onChange={(e) => setForm({ ...form, difficulty: e.target.value })}
-                placeholder="Easy / Leisure / Challenging"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                placeholder="Easy / Leisure"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
 
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Starting price (blank = quote)</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Price (blank=quote)</span>
               <input
                 type="text"
                 maxLength={40}
                 value={form.price ?? ''}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
                 placeholder="Ksh 45,000"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-price text-base"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-price text-xs sm:text-base"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Price unit (optional)</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Price unit</span>
               <input
                 type="text"
                 maxLength={40}
                 value={form.priceUnit ?? ''}
                 onChange={(e) => setForm({ ...form, priceUnit: e.target.value })}
-                placeholder="per person / per boat / per event"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                placeholder="per person / boat"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Rating</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Rating</span>
               <input
                 type="text"
                 required
@@ -656,12 +680,12 @@ export function ToursManager({
                 value={form.rating}
                 onChange={(e) => setForm({ ...form, rating: e.target.value })}
                 placeholder="4.9"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs sm:text-sm"
               />
             </label>
 
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Review count (optional)</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Reviews</span>
               <input
                 type="number"
                 min={0}
@@ -674,11 +698,11 @@ export function ToursManager({
                       e.target.value === '' ? undefined : Number(e.target.value),
                   })
                 }
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Sort order</span>
+            <label className="space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Sort order</span>
               <input
                 type="number"
                 min={0}
@@ -687,17 +711,17 @@ export function ToursManager({
                 onChange={(e) =>
                   setForm({ ...form, sortOrder: Number(e.target.value) || 0 })
                 }
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 font-mono text-xs sm:text-sm"
               />
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-medium">Built-in fallback plate</span>
+            <label className="space-y-1 text-[11px] sm:text-sm col-span-2 lg:col-span-1">
+              <span className="font-medium block">Built-in fallback plate</span>
               <select
                 value={form.imageKey}
                 onChange={(e) =>
                   setForm({ ...form, imageKey: e.target.value as ImageKey })
                 }
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               >
                 {IMAGE_KEY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -708,25 +732,51 @@ export function ToursManager({
             </label>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start bg-[#F4EFE5]/60 border border-[#1B2E1F]/12 rounded-xl p-4">
-            <label className="space-y-1 text-sm md:col-span-8">
-              <span className="font-medium">Custom HTTPS photo URL (optional)</span>
+          <div className="grid grid-cols-12 gap-2.5 sm:gap-4 items-center bg-[#F4EFE5]/60 border border-[#1B2E1F]/12 rounded-xl p-2.5 sm:p-4">
+            <div className="space-y-1 text-[11px] sm:text-sm col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <label htmlFor="tour-cover-photo-url" className="font-medium block">
+                  Custom HTTPS photo (optional)
+                </label>
+                {isSupabaseConfigured ? (
+                  <label
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#122117] transition-colors ${
+                      uploadingCover ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+                    }`}
+                  >
+                    {uploadingCover ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Upload className="w-3 h-3" />
+                    )}
+                    <span>{uploadingCover ? 'Uploading...' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploadingCover}
+                      onChange={(e) => void handleUploadCover(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                ) : null}
+              </div>
               <input
+                id="tour-cover-photo-url"
                 type="url"
                 maxLength={500}
                 value={form.coverImageUrl ?? ''}
                 onChange={(e) =>
                   setForm({ ...form, coverImageUrl: e.target.value })
                 }
-                placeholder="https://... (ideal for new yacht party or event photos)"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#FFFCF5] border border-[#1B2E1F]/25 font-mono text-xs"
+                placeholder="https://..."
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#FFFCF5] border border-[#1B2E1F]/25 font-mono text-xs"
               />
-              <span className="block text-[11px] text-[#1B2E1F]/65">
+              <span className="hidden sm:block text-[11px] text-[#1B2E1F]/65">
                 If left empty or if the URL fails to load, the built-in plate
                 above renders automatically.
               </span>
-            </label>
-            <div className="md:col-span-4 aspect-[16/10] rounded-lg overflow-hidden border border-[#1B2E1F]/15">
+            </div>
+            <div className="col-span-4 aspect-[16/10] rounded-lg overflow-hidden border border-[#1B2E1F]/15">
               <VisualPlate
                 imageKey={form.imageKey}
                 imageUrl={form.coverImageUrl}
@@ -736,20 +786,20 @@ export function ToursManager({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Best season / availability note</span>
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Best season / dates</span>
               <input
                 type="text"
                 maxLength={120}
                 value={form.bestSeason ?? ''}
                 onChange={(e) => setForm({ ...form, bestSeason: e.target.value })}
-                placeholder="e.g. Year-round · Sunset departures daily"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                placeholder="Year-round · Sunset daily"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Pricing note (optional tiers)</span>
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Pricing note</span>
               <input
                 type="text"
                 maxLength={200}
@@ -757,76 +807,78 @@ export function ToursManager({
                 onChange={(e) =>
                   setForm({ ...form, pricingNote: e.target.value })
                 }
-                placeholder="e.g. Includes crew, sound system & ice cooler"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
+                placeholder="Crew, cooler & transfers"
+                className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
               />
             </label>
           </div>
 
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">Short card summary</span>
-            <textarea
-              required
-              rows={2}
-              maxLength={400}
-              value={form.summary}
-              onChange={(e) => setForm({ ...form, summary: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
-            />
-          </label>
-
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">Full overview narrative</span>
-            <textarea
-              required
-              rows={4}
-              maxLength={2500}
-              value={form.narrative}
-              onChange={(e) => setForm({ ...form, narrative: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25"
-            />
-          </label>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Highlights (one per line, max 8)</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Short card summary</span>
               <textarea
-                rows={4}
+                required
+                rows={2}
+                maxLength={400}
+                value={form.summary}
+                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
+              />
+            </label>
+
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Full overview narrative</span>
+              <textarea
+                required
+                rows={3}
+                maxLength={2500}
+                value={form.narrative}
+                onChange={(e) => setForm({ ...form, narrative: e.target.value })}
+                className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs sm:text-sm"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Highlights (1/line)</span>
+              <textarea
+                rows={3}
                 value={highlightsText}
                 onChange={(e) => setHighlightsText(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
+                className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
               />
             </label>
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Schedule / Itinerary (one per line, max 14)</span>
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Itinerary (1/line)</span>
               <textarea
-                rows={4}
+                rows={3}
                 value={itineraryText}
                 onChange={(e) => setItineraryText(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
+                className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
               />
             </label>
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Included (one per line, max 12)</span>
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Included (1/line)</span>
               <textarea
-                rows={4}
+                rows={3}
                 value={includedText}
                 onChange={(e) => setIncludedText(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
+                className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
               />
             </label>
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Not included (one per line, max 12)</span>
+            <label className="block space-y-1 text-[11px] sm:text-sm">
+              <span className="font-medium block">Not included (1/line)</span>
               <textarea
-                rows={4}
+                rows={3}
                 value={excludedText}
                 onChange={(e) => setExcludedText(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
+                className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#F4EFE5]/50 border border-[#1B2E1F]/25 text-xs"
               />
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-sm">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs sm:text-sm">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -849,18 +901,18 @@ export function ToursManager({
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-row gap-2 sm:gap-3 pt-1">
             <button
               type="submit"
-              disabled={saving}
-              className="min-h-[44px] px-6 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+              disabled={saving || uploadingCover}
+              className="flex-1 sm:flex-none min-h-[40px] sm:min-h-[44px] px-5 sm:px-6 py-2 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-xs sm:text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Saving...' : editingId ? 'Save changes' : 'Create offering'}
             </button>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="min-h-[44px] px-5 py-2 rounded-lg border border-[#1B2E1F]/25 text-sm cursor-pointer"
+              className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 py-2 rounded-lg border border-[#1B2E1F]/25 text-xs sm:text-sm cursor-pointer"
             >
               Cancel
             </button>
@@ -868,71 +920,41 @@ export function ToursManager({
         </form>
       ) : null}
 
-      {/* Search & filter bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
-        <div className="relative flex-1 lg:max-w-sm">
-          <Search
-            aria-hidden="true"
-            className="w-4 h-4 text-[#1B2E1F]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              pagination.setPage(1);
-            }}
-            placeholder="Search journeys, yacht charters, locations..."
-            aria-label="Search offerings"
-            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
-          />
-        </div>
-        <select
-          aria-label="Filter by category"
-          value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value);
+      <AdminFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          pagination.setPage(1);
+        }}
+        searchPlaceholder="Search journeys, yacht charters, locations..."
+        searchAriaLabel="Search offerings"
+        selectFilter={{
+          ariaLabel: 'Filter by category',
+          value: categoryFilter,
+          onChange: (value) => {
+            setCategoryFilter(value);
             pagination.setPage(1);
-          }}
-          className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
-        >
-          {filterTabs.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat === 'All' ? 'All categories' : cat}
-            </option>
-          ))}
-        </select>
-        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg overflow-x-auto route-rail-scroll">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'live', label: 'Live' },
-              { id: 'draft', label: 'Draft' },
-              { id: 'featured', label: 'Featured' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(opt.id);
-                pagination.setPage(1);
-              }}
-              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                statusFilter === opt.id
-                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
-        <span className="font-mono text-[11px] text-[#1B2E1F]/65 tabular-nums lg:ml-auto whitespace-nowrap">
-          {filteredTours.length} of {tours.length}
-        </span>
-      </div>
+          },
+          options: filterTabs.map((cat) => ({
+            value: cat,
+            label: cat === 'All' ? 'All categories' : cat,
+          })),
+        }}
+        tabs={[
+          { id: 'all', label: 'All' },
+          { id: 'live', label: 'Live' },
+          { id: 'draft', label: 'Draft' },
+          { id: 'featured', label: 'Featured' },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={(id) => {
+          setStatusFilter(id as 'all' | 'live' | 'draft' | 'featured');
+          pagination.setPage(1);
+        }}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        countText={`${filteredTours.length} of ${tours.length}`}
+      />
 
       {/* Journeys & Services Background-Image Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

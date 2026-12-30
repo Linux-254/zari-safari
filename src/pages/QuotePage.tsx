@@ -192,12 +192,12 @@ export function QuotePage() {
           <Breadcrumbs
             items={[{ label: 'Home', to: '/' }, { label: 'Get a quote' }]}
           />
-          <div className="max-w-2xl space-y-2 sm:space-y-4">
+          <div className="max-w-2xl space-y-1.5 sm:space-y-4">
             <p className="script-kicker">Plan Your Route</p>
             <h1 className="font-display text-2xl sm:text-5xl leading-tight">
               Tell us about your dream trip.
             </h1>
-            <p className="text-xs sm:text-base text-[#F4EFE5]/82 leading-relaxed font-editorial">
+            <p className="text-xs sm:text-base text-[#F4EFE5]/82 leading-snug sm:leading-relaxed font-editorial">
               No booking or payment happens in this form. Share your travelers,
               experience style, preferred dates, and budget estimate so our
               Mombasa team can reply with a tailored WhatsApp quote.
@@ -206,7 +206,7 @@ export function QuotePage() {
         </div>
       </section>
 
-      <section className="relative -mt-6 rounded-t-[2rem] overflow-hidden bg-[#0E1912] py-12 md:py-18 shadow-[0_-24px_60px_rgba(0,0,0,0.48)]">
+      <section className="relative -mt-6 rounded-t-[1.75rem] sm:rounded-t-[2rem] overflow-hidden bg-[#0E1912] py-7 sm:py-12 md:py-18 shadow-[0_-24px_60px_rgba(0,0,0,0.48)]">
         {/* Blurred Zanzibar sky backdrop */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <VisualPlate
@@ -217,17 +217,17 @@ export function QuotePage() {
           <div className="absolute inset-0 bg-gradient-to-b from-[#0E1912]/84 via-[#122218]/78 to-[#0B140E]/96" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-7 rounded-3xl glass-surface p-6 sm:p-10">
+        <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-10 items-start">
+          <div className="lg:col-span-7 rounded-2xl sm:rounded-3xl glass-surface p-3.5 sm:p-10">
             {confirmation ? (
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-[#C9A35A] shrink-0 mt-1" />
-                  <div className="space-y-2">
-                    <h2 className="font-display text-3xl text-[#FFFCF5]">
+                  <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-[#C9A35A] shrink-0 mt-1" />
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <h2 className="font-display text-2xl sm:text-3xl text-[#FFFCF5]">
                       Thanks, {name.trim()}. We received your request.
                     </h2>
-                    <p className="text-sm sm:text-base text-[#F4EFE5]/80 leading-relaxed">
+                    <p className="text-xs sm:text-base text-[#F4EFE5]/80 leading-relaxed">
                       {settings.responsePromise ||
                         'We aim to respond within one business day.'}{' '}
                       To reach us straight away, open your prefilled WhatsApp
@@ -236,21 +236,21 @@ export function QuotePage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white/[0.06] p-5">
-                  <p className="font-mono text-xs text-[#C9A35A] mb-2">
+                <div className="rounded-xl sm:rounded-2xl bg-white/[0.06] p-3.5 sm:p-5">
+                  <p className="font-mono text-xs text-[#C9A35A] mb-1.5 sm:mb-2">
                     Message preview
                   </p>
-                  <pre className="whitespace-pre-wrap font-sans text-sm text-[#FFFCF5] leading-relaxed">
+                  <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm text-[#FFFCF5] leading-relaxed">
                     {confirmation.previewMessage}
                   </pre>
                 </div>
 
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2.5 sm:gap-3">
                   <a
                     href={confirmation.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-2.5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-sm font-semibold hover:bg-[#C9A35A] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 min-h-[42px] sm:min-h-[46px] px-5 sm:px-7 py-2 sm:py-2.5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#C9A35A] transition-colors"
                   >
                     Send on WhatsApp
                     <ArrowUpRight className="w-4 h-4" />
@@ -258,19 +258,19 @@ export function QuotePage() {
                   <button
                     type="button"
                     onClick={() => setConfirmation(null)}
-                    className="min-h-[46px] px-6 py-2.5 rounded-full bg-white/[0.08] text-[#FFFCF5] text-sm font-medium hover:bg-white/[0.16] transition-colors cursor-pointer"
+                    className="min-h-[42px] sm:min-h-[46px] px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-white/[0.08] text-[#FFFCF5] text-xs sm:text-sm font-medium hover:bg-white/[0.16] transition-colors cursor-pointer"
                   >
                     Start another note
                   </button>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-1 pb-3 border-b border-white/10">
-                  <h2 className="font-display text-2xl sm:text-3xl text-[#FFFCF5]">
+              <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-5">
+                <div className="space-y-0.5 pb-1.5 sm:pb-3 border-b border-white/10">
+                  <h2 className="font-display text-lg sm:text-3xl text-[#FFFCF5]">
                     Tell us about your dream trip
                   </h2>
-                  <p className="font-coast text-xs text-[#F4EFE5]/65">
+                  <p className="font-coast text-[10.5px] sm:text-xs text-[#F4EFE5]/65">
                     Fields marked * help us prepare an accurate quote on the first reply.
                   </p>
                 </div>
@@ -278,25 +278,25 @@ export function QuotePage() {
                 {error ? (
                   <p
                     role="alert"
-                    className="text-sm rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-4 py-3"
+                    className="text-xs sm:text-sm rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-3 py-2 sm:px-4 sm:py-3"
                   >
                     {error}
                   </p>
                 ) : null}
 
                 {/* Name & Email */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                  <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-5">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="quote-name"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88"
                     >
                       Full name *
                     </label>
                     <div className="relative">
                       <User
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A]/80 absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       />
                       <input
                         id="quote-name"
@@ -306,21 +306,21 @@ export function QuotePage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Jane Smith"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                        className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-2 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
                       />
                     </div>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="quote-email"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88"
                     >
                       Email address *
                     </label>
                     <div className="relative">
                       <Mail
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A]/80 absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       />
                       <input
                         id="quote-email"
@@ -330,25 +330,25 @@ export function QuotePage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="jane@example.com"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                        className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-2 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Phone / WhatsApp & Number of travelers */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                  <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-5">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="quote-phone"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88"
                     >
-                      Phone / WhatsApp number *
+                      Phone / WhatsApp *
                     </label>
                     <div className="relative">
                       <Phone
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A]/80 absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       />
                       <input
                         id="quote-phone"
@@ -358,22 +358,22 @@ export function QuotePage() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+254 700 000 000"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                        className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-2 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="quote-travelers"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88"
                     >
-                      Number of travelers *
+                      Travelers *
                     </label>
-                    <div className="flex items-center rounded-xl bg-white/[0.08] min-h-[46px] px-2">
+                    <div className="flex items-center rounded-lg sm:rounded-xl bg-white/[0.08] min-h-[34px] sm:min-h-[46px] px-1 sm:px-2">
                       <Users
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#C9A35A]/80 ml-1.5 shrink-0"
+                        className="hidden sm:block w-4 h-4 text-[#C9A35A]/80 ml-1.5 shrink-0"
                       />
                       <button
                         type="button"
@@ -381,7 +381,7 @@ export function QuotePage() {
                         onClick={() =>
                           setTravelersCount((c) => Math.max(1, c - 1))
                         }
-                        className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-[#F4EFE5]/75 hover:bg-white/[0.12] hover:text-[#FFFCF5] transition-colors ml-1 cursor-pointer"
+                        className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg inline-flex items-center justify-center text-[#F4EFE5]/75 hover:bg-white/[0.12] hover:text-[#FFFCF5] transition-colors cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -397,7 +397,7 @@ export function QuotePage() {
                             Math.max(1, Math.min(50, Number(e.target.value) || 1))
                           )
                         }
-                        className="flex-1 min-w-0 bg-transparent text-center font-price text-base font-semibold text-[#FFFCF5] focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-center font-price text-xs sm:text-base font-semibold text-[#FFFCF5] focus:outline-none"
                       />
                       <button
                         type="button"
@@ -405,7 +405,7 @@ export function QuotePage() {
                         onClick={() =>
                           setTravelersCount((c) => Math.min(50, c + 1))
                         }
-                        className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-[#F4EFE5]/75 hover:bg-white/[0.12] hover:text-[#FFFCF5] transition-colors cursor-pointer"
+                        className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg inline-flex items-center justify-center text-[#F4EFE5]/75 hover:bg-white/[0.12] hover:text-[#FFFCF5] transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -414,14 +414,14 @@ export function QuotePage() {
                 </div>
 
                 {/* Experience Type Filter Chips */}
-                <div className="space-y-2">
-                  <p className="font-coast text-xs font-medium text-[#F4EFE5]/88">
+                <div className="space-y-1">
+                  <p className="font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88">
                     Experience type
                   </p>
                   <div
                     role="group"
                     aria-label="Filter by experience type"
-                    className="flex flex-wrap gap-1.5"
+                    className="flex flex-nowrap sm:flex-wrap gap-1 sm:gap-1.5 overflow-x-auto sm:overflow-visible pb-0.5 route-rail-scroll"
                   >
                     {TRIP_TYPE_OPTIONS.map((opt) => {
                       const active = tripType === opt.value;
@@ -430,7 +430,7 @@ export function QuotePage() {
                           key={opt.value}
                           type="button"
                           onClick={() => handleSelectTripType(opt.value)}
-                          className={`min-h-[34px] px-3 py-1 rounded-full font-coast text-xs transition-colors cursor-pointer ${
+                          className={`min-h-[26px] sm:min-h-[34px] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full font-coast text-[10.5px] sm:text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             active
                               ? 'bg-[#C9A35A] text-[#0B140E] font-semibold'
                               : 'bg-white/[0.07] text-[#F4EFE5]/78 hover:bg-white/[0.14] hover:text-[#FFFCF5]'
@@ -443,86 +443,113 @@ export function QuotePage() {
                   </div>
                 </div>
 
-                {/* Tour of Interest Dropdown */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="quote-interest"
-                    className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
-                  >
-                    Tour or destination of interest *
-                  </label>
-                  <div className="relative">
-                    <Compass
-                      aria-hidden="true"
-                      className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    />
-                    <select
-                      id="quote-interest"
-                      required
-                      value={interest}
-                      onChange={(e) => setInterest(e.target.value)}
-                      className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
+                {/* Tour of Interest & Stay Style */}
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-5">
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <label
+                      htmlFor="quote-interest"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88 truncate"
                     >
-                      <optgroup label="Tours & Experiences" className="bg-[#0E1B13] text-[#C9A35A]">
-                        {filteredTours.map((t) => (
-                          <option key={t.id} value={t.name} className="bg-[#0E1B13] text-[#FFFCF5]">
-                            {t.name} ({t.duration})
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Destinations" className="bg-[#0E1B13] text-[#C9A35A]">
-                        {destinations.map((d) => (
+                      Tour or route *
+                    </label>
+                    <div className="relative">
+                      <Compass
+                        aria-hidden="true"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A]/80 absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      <select
+                        id="quote-interest"
+                        required
+                        value={interest}
+                        onChange={(e) => setInterest(e.target.value)}
+                        className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-2 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
+                      >
+                        <optgroup label="Tours & Experiences" className="bg-[#0E1B13] text-[#C9A35A]">
+                          {filteredTours.map((t) => (
+                            <option key={t.id} value={t.name} className="bg-[#0E1B13] text-[#FFFCF5]">
+                              {t.name} ({t.duration})
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Destinations" className="bg-[#0E1B13] text-[#C9A35A]">
+                          {destinations.map((d) => (
+                            <option
+                              key={d.id}
+                              value={`${d.name} (${d.country})`}
+                              className="bg-[#0E1B13] text-[#FFFCF5]"
+                            >
+                              {d.name} — {d.country}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Tailor-Made" className="bg-[#0E1B13] text-[#C9A35A]">
                           <option
-                            key={d.id}
-                            value={`${d.name} (${d.country})`}
+                            value="Custom multi-stop East Africa itinerary"
                             className="bg-[#0E1B13] text-[#FFFCF5]"
                           >
-                            {d.name} — {d.country}
+                            Custom multi-stop East Africa itinerary
                           </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Tailor-Made" className="bg-[#0E1B13] text-[#C9A35A]">
+                          <option
+                            value="Safari + Diani or Watamu coast combo"
+                            className="bg-[#0E1B13] text-[#FFFCF5]"
+                          >
+                            Safari + Diani or Watamu coast combo
+                          </option>
+                        </optgroup>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <label
+                      htmlFor="quote-stay-style"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88 truncate"
+                    >
+                      Stay style
+                    </label>
+                    <select
+                      id="quote-stay-style"
+                      value={stayStyle}
+                      onChange={(e) => setStayStyle(e.target.value)}
+                      className="w-full min-h-[34px] sm:min-h-[46px] px-2 sm:px-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
+                    >
+                      {STAY_STYLE_OPTIONS.map((style) => (
                         <option
-                          value="Custom multi-stop East Africa itinerary"
+                          key={style}
+                          value={style}
                           className="bg-[#0E1B13] text-[#FFFCF5]"
                         >
-                          Custom multi-stop East Africa itinerary
+                          {style}
                         </option>
-                        <option
-                          value="Safari + Diani or Watamu coast combo"
-                          className="bg-[#0E1B13] text-[#FFFCF5]"
-                        >
-                          Safari + Diani or Watamu coast combo
-                        </option>
-                      </optgroup>
+                      ))}
                     </select>
                   </div>
                 </div>
 
                 {/* Preferred travel date & Estimated budget range */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-5">
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <div className="flex items-center justify-between gap-1">
                       <label
                         htmlFor={flexibleDates ? 'quote-timing' : 'quote-date'}
-                        className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                        className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88 truncate"
                       >
-                        {flexibleDates ? 'Approximate month / season' : 'Preferred travel date'}
+                        {flexibleDates ? 'Month / season' : 'Travel date'}
                       </label>
-                      <label className="inline-flex items-center gap-1.5 font-coast text-[11px] text-[#E5BE73]/85 cursor-pointer">
+                      <label className="inline-flex items-center gap-1 font-coast text-[10px] sm:text-[11px] text-[#E5BE73]/85 cursor-pointer shrink-0">
                         <input
                           type="checkbox"
                           checked={flexibleDates}
                           onChange={(e) => setFlexibleDates(e.target.checked)}
                           className="accent-[#C9A35A] rounded"
                         />
-                        Flexible
+                        Flex
                       </label>
                     </div>
                     <div className="relative">
                       <Calendar
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A]/80 absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       />
                       {flexibleDates ? (
                         <input
@@ -532,7 +559,7 @@ export function QuotePage() {
                           value={timing}
                           onChange={(e) => setTiming(e.target.value)}
                           placeholder="e.g. August 2027"
-                          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                          className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-2 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
                         />
                       ) : (
                         <input
@@ -540,32 +567,32 @@ export function QuotePage() {
                           type="date"
                           value={preferredDate}
                           onChange={(e) => setPreferredDate(e.target.value)}
-                          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] [color-scheme:dark]"
+                          className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-1.5 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] [color-scheme:dark]"
                         />
                       )}
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <label
                       htmlFor="quote-budget"
-                      className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                      className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88 truncate"
                     >
-                      Estimated budget range
+                      Estimated budget
                     </label>
                     <div className="relative">
                       <Wallet
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#C9A35A]/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A]/80 absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       />
                       <select
                         id="quote-budget"
                         value={budgetRange}
                         onChange={(e) => setBudgetRange(e.target.value)}
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
+                        className="w-full min-h-[34px] sm:min-h-[46px] pl-7 sm:pl-10 pr-2 sm:pr-4 py-1 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
                       >
                         <option value="" className="bg-[#0E1B13] text-[#F4EFE5]">
-                          Select a budget...
+                          Select budget...
                         </option>
                         {BUDGET_RANGE_OPTIONS.map((opt) => (
                           <option
@@ -583,65 +610,39 @@ export function QuotePage() {
 
                 {/* Live rough planning estimate strip */}
                 {groupEstimateText ? (
-                  <div className="rounded-xl bg-[#C9A35A]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-coast text-xs text-[#F4EFE5]/85">
-                      Rough planning range:{' '}
+                  <div className="rounded-xl bg-[#C9A35A]/12 px-3 py-1.5 sm:px-4 sm:py-3 flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-coast text-[11px] sm:text-xs text-[#F4EFE5]/85">
+                      Rough estimate:{' '}
                       <strong className="font-price text-[#E5BE73] font-semibold">
                         {groupEstimateText}
                       </strong>
                     </span>
                     <span className="font-mono text-[10px] text-[#F4EFE5]/60">
-                      Final quote confirmed on WhatsApp
+                      Confirmed on WhatsApp
                     </span>
                   </div>
                 ) : null}
 
-                {/* Stay & Comfort Style */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="quote-stay-style"
-                    className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
-                  >
-                    Preferred stay style (optional)
-                  </label>
-                  <select
-                    id="quote-stay-style"
-                    value={stayStyle}
-                    onChange={(e) => setStayStyle(e.target.value)}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12] cursor-pointer"
-                  >
-                    {STAY_STYLE_OPTIONS.map((style) => (
-                      <option
-                        key={style}
-                        value={style}
-                        className="bg-[#0E1B13] text-[#FFFCF5]"
-                      >
-                        {style}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 {/* Notes */}
-                <div className="space-y-1.5">
+                <div className="space-y-0.5 sm:space-y-1">
                   <label
                     htmlFor="quote-notes"
-                    className="block font-coast text-xs font-medium text-[#F4EFE5]/88"
+                    className="block font-coast text-[10.5px] sm:text-xs font-medium text-[#F4EFE5]/88"
                   >
                     Anything else we should know?
                   </label>
                   <textarea
                     id="quote-notes"
-                    rows={4}
+                    rows={2}
                     maxLength={1500}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Special requirements, accessibility needs, children's ages, coast pairing, or specific wildlife sightings you're hoping for..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
+                    placeholder="Special requirements, children's ages, coast pairing, or wildlife sightings..."
+                    className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A35A]/60 focus:bg-white/[0.12]"
                   />
                 </div>
 
-                <p className="text-xs text-[#F4EFE5]/68 leading-relaxed">
+                <p className="text-[10.5px] sm:text-xs text-[#F4EFE5]/68 leading-snug sm:leading-relaxed">
                   By submitting this inquiry you acknowledge that no booking is
                   confirmed until agreed directly with our team. Read our{' '}
                   <Link to="/privacy" className="underline hover:text-[#FFFCF5]">
@@ -653,7 +654,7 @@ export function QuotePage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-2.5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-sm font-semibold hover:bg-[#C9A35A] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[38px] sm:min-h-[46px] px-5 sm:px-7 py-2 sm:py-2.5 rounded-full bg-[#FFFCF5] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#C9A35A] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Saving your note...' : 'Submit & open WhatsApp'}
                   <ArrowUpRight className="w-4 h-4" />
@@ -662,8 +663,8 @@ export function QuotePage() {
             )}
           </div>
 
-          <aside className="lg:col-span-5 space-y-6">
-            <div className="rounded-3xl glass-surface text-[#FFFCF5] p-6 sm:p-8 space-y-4">
+          <aside className="lg:col-span-5 space-y-4 sm:space-y-6">
+            <div className="rounded-2xl sm:rounded-3xl glass-surface text-[#FFFCF5] p-4 sm:p-8 space-y-3 sm:space-y-4">
               <p className="font-mono text-xs text-[#C9A35A]">Direct desk</p>
               <h2 className="font-display text-2xl">Prefer to write straight away?</h2>
               <p className="text-sm leading-relaxed text-[#F4EFE5]/78">
@@ -699,12 +700,12 @@ export function QuotePage() {
             </div>
 
             {/* Official M-Pesa / Equity / Airtel Money Payment Details */}
-            <div className="rounded-3xl glass-surface p-6 space-y-4">
-              <div className="space-y-1">
+            <div className="rounded-2xl sm:rounded-3xl glass-surface p-4 sm:p-6 space-y-3 sm:space-y-4">
+              <div className="space-y-0.5 sm:space-y-1">
                 <p className="font-mono text-xs text-[#C9A35A]">
                   After availability confirmation
                 </p>
-                <h3 className="font-display text-2xl text-[#FFFCF5]">
+                <h3 className="font-display text-xl sm:text-2xl text-[#FFFCF5]">
                   Pay via M-Pesa &amp; Equity
                 </h3>
               </div>
@@ -719,7 +720,7 @@ export function QuotePage() {
               </div>
 
               <dl className="divide-y divide-white/8 text-xs">
-                <div className="py-2.5 flex items-center justify-between gap-3">
+                <div className="py-2 sm:py-2.5 flex items-center justify-between gap-3">
                   <div>
                     <dt className="text-[#F4EFE5]/65">M-Pesa / Airtel Paybill</dt>
                     <dd className="font-mono text-sm font-medium text-[#FFFCF5] tabular-nums">
@@ -731,7 +732,7 @@ export function QuotePage() {
                     onClick={() =>
                       handleCopy('paybill', PAYMENT_DETAILS.mpesaPaybill)
                     }
-                    className="inline-flex items-center gap-1 min-h-[34px] px-3.5 rounded-full bg-white/[0.08] text-[#FFFCF5] text-[11px] font-medium hover:bg-white/[0.16] cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[32px] sm:min-h-[34px] px-3 sm:px-3.5 rounded-full bg-white/[0.08] text-[#FFFCF5] text-[11px] font-medium hover:bg-white/[0.16] cursor-pointer"
                   >
                     {copiedField === 'paybill' ? (
                       <>
@@ -744,7 +745,7 @@ export function QuotePage() {
                     )}
                   </button>
                 </div>
-                <div className="py-2.5 flex items-center justify-between gap-3">
+                <div className="py-2 sm:py-2.5 flex items-center justify-between gap-3">
                   <div>
                     <dt className="text-[#F4EFE5]/65">
                       Account No. / Equity ({PAYMENT_DETAILS.equityUssd})
@@ -758,7 +759,7 @@ export function QuotePage() {
                     onClick={() =>
                       handleCopy('account', PAYMENT_DETAILS.mpesaAccount)
                     }
-                    className="inline-flex items-center gap-1 min-h-[34px] px-3.5 rounded-full bg-white/[0.08] text-[#FFFCF5] text-[11px] font-medium hover:bg-white/[0.16] cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[32px] sm:min-h-[34px] px-3 sm:px-3.5 rounded-full bg-white/[0.08] text-[#FFFCF5] text-[11px] font-medium hover:bg-white/[0.16] cursor-pointer"
                   >
                     {copiedField === 'account' ? (
                       <>
@@ -771,7 +772,7 @@ export function QuotePage() {
                     )}
                   </button>
                 </div>
-                <div className="py-2.5">
+                <div className="py-2 sm:py-2.5">
                   <dt className="text-[#F4EFE5]/65">Account Name</dt>
                   <dd className="font-mono text-xs font-medium text-[#FFFCF5]">
                     {PAYMENT_DETAILS.accountName}
@@ -784,7 +785,7 @@ export function QuotePage() {
               </p>
             </div>
 
-            <div className="rounded-3xl glass-surface p-6 space-y-2.5 text-sm text-[#F4EFE5]/80">
+            <div className="rounded-2xl sm:rounded-3xl glass-surface p-4 sm:p-6 space-y-2 sm:space-y-2.5 text-sm text-[#F4EFE5]/80">
               <h3 className="font-display text-xl text-[#FFFCF5]">
                 Published starting prices
               </h3>

@@ -482,7 +482,7 @@ export function AdminPage() {
         authStatus.vercelEnv.slice(1)
       : 'Production';
     return (
-      <div className="relative min-h-screen bg-[#0B140E] text-[#FFFCF5] pt-24 pb-16 px-4 sm:px-8 flex items-center justify-center overflow-hidden">
+      <div className="relative min-h-screen bg-[#0B140E] text-[#FFFCF5] pt-16 sm:pt-24 pb-10 sm:pb-16 px-3 sm:px-8 flex items-center justify-center overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -496,25 +496,25 @@ export function AdminPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/82 via-[#122218]/65 to-[#0B140E]/94" />
         </div>
 
-        <div className="relative z-10 w-full max-w-md rounded-3xl glass-surface p-7 sm:p-10 space-y-6">
-          <div className="flex items-center gap-3.5">
-            <BrandMark className="h-14 w-auto shrink-0" />
+        <div className="relative z-10 w-full max-w-md rounded-2xl sm:rounded-3xl glass-surface p-4 sm:p-10 space-y-4 sm:space-y-6">
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-11 sm:h-14 w-auto shrink-0" />
             <div>
               <p className="script-kicker mb-0.5">Private Operations</p>
-              <h1 className="font-display text-2xl sm:text-3xl text-[#FFFCF5] leading-tight">
+              <h1 className="font-display text-xl sm:text-3xl text-[#FFFCF5] leading-tight">
                 Safari Team Desk
               </h1>
             </div>
           </div>
 
           {checkingAuth ? (
-            <div className="py-8 flex items-center justify-center gap-3 text-sm text-[#F4EFE5]/75">
+            <div className="py-6 flex items-center justify-center gap-3 text-xs sm:text-sm text-[#F4EFE5]/75">
               <RefreshCw className="w-4 h-4 animate-spin text-[#C9A35A]" />
               Checking desk security...
             </div>
           ) : (
-            <form onSubmit={handlePasswordSubmit} className="space-y-4">
-              <p className="text-xs sm:text-sm text-[#F4EFE5]/78 leading-relaxed">
+            <form onSubmit={handlePasswordSubmit} className="space-y-3 sm:space-y-4">
+              <p className="text-xs sm:text-sm text-[#F4EFE5]/78 leading-snug sm:leading-relaxed">
                 {isClaimFlow
                   ? 'Temporary session setup only — this resets when the server restarts. For a permanent password, set ADMIN_PASSWORD in Vercel and redeploy.'
                   : 'Enter your team password to unlock the Safari Desk.'}
@@ -523,13 +523,13 @@ export function AdminPage() {
               {authError ? (
                 <p
                   role="alert"
-                  className="text-xs sm:text-sm rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-4 py-3"
+                  className="text-xs sm:text-sm rounded-xl text-[#ffb8a0] bg-[#B8613B]/20 px-3 py-2 sm:px-4 sm:py-3"
                 >
                   {authError}
                 </p>
               ) : null}
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label
                   htmlFor="admin-password"
                   className="block font-mono text-[11px] text-[#C9A35A]"
@@ -539,7 +539,7 @@ export function AdminPage() {
                 <div className="relative">
                   <KeyRound
                     aria-hidden="true"
-                    className="w-4 h-4 text-[#F4EFE5]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#F4EFE5]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   />
                   <input
                     id="admin-password"
@@ -549,7 +549,7 @@ export function AdminPage() {
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Enter password"
-                    className="w-full min-h-[46px] pl-10 pr-11 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.13]"
+                    className="w-full min-h-[40px] sm:min-h-[46px] pl-9 pr-10 rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.13]"
                   />
                   <button
                     type="button"
@@ -567,7 +567,7 @@ export function AdminPage() {
               </div>
 
               {isClaimFlow ? (
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="admin-password-confirm"
                     className="block font-mono text-[11px] text-[#C9A35A]"
@@ -582,7 +582,7 @@ export function AdminPage() {
                     value={confirmPasswordInput}
                     onChange={(e) => setConfirmPasswordInput(e.target.value)}
                     placeholder="Repeat password"
-                    className="w-full min-h-[46px] px-4 rounded-xl bg-white/[0.08] text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.13]"
+                    className="w-full min-h-[40px] sm:min-h-[46px] px-3.5 sm:px-4 rounded-xl bg-white/[0.08] text-xs sm:text-sm text-[#FFFCF5] placeholder:text-[#F4EFE5]/45 focus:outline-none focus:bg-white/[0.13]"
                   />
                 </div>
               ) : null}
@@ -590,7 +590,7 @@ export function AdminPage() {
               <button
                 type="submit"
                 disabled={submittingAuth}
-                className="w-full min-h-[46px] rounded-lg bg-[#C9A35A] text-[#0B140E] text-sm font-semibold hover:bg-[#DFB567] transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[40px] sm:min-h-[46px] rounded-lg bg-[#C9A35A] text-[#0B140E] text-xs sm:text-sm font-semibold hover:bg-[#DFB567] transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Lock className="w-4 h-4" />
                 {submittingAuth
@@ -797,7 +797,7 @@ export function AdminPage() {
   const activeCards = roleActionCards[currentRole];
 
   return (
-    <div className="relative pt-20 sm:pt-24 lg:pt-28 pb-20 min-h-screen bg-[#0B140E] text-[#FFFCF5] overflow-hidden">
+    <div className="relative pt-16 sm:pt-24 lg:pt-28 pb-14 sm:pb-20 min-h-screen bg-[#0B140E] text-[#FFFCF5] overflow-hidden">
       {/* Blurred expedition photography backdrop */}
       <div
         aria-hidden="true"
@@ -811,11 +811,11 @@ export function AdminPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#0B140E]/82 via-[#0E1C14]/74 to-[#0B140E]/96" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 space-y-6">
+      <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-8 space-y-4 sm:space-y-6">
         {/* Top Role Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/12">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <BrandMark className="h-14 sm:h-16 w-auto shrink-0" />
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-3.5 sm:pb-5 border-b border-white/12">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandMark className="h-11 sm:h-16 w-auto shrink-0" />
             <div className="min-w-0 space-y-0.5">
               <p className="script-kicker mb-0.5">{roleMeta.label}</p>
               <h1 className="font-display text-2xl sm:text-3xl text-[#FFFCF5] leading-tight">
@@ -859,12 +859,12 @@ export function AdminPage() {
         </header>
 
         {/* Unified Workspace Toolbar: Role Switcher + Section Tabs */}
-        <div className="rounded-2xl glass-surface overflow-hidden">
+        <div className="rounded-xl sm:rounded-2xl glass-surface overflow-hidden">
           {canSwitchRoles ? (
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <ShieldCheck className="w-4 h-4 text-[#C9A35A] shrink-0" aria-hidden="true" />
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[#C9A35A] whitespace-nowrap shrink-0">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-white/10">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A35A] shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[#C9A35A] whitespace-nowrap shrink-0">
                   Role View
                 </span>
                 <div
@@ -881,7 +881,7 @@ export function AdminPage() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => handleSwitchRole(r)}
-                        className={`min-h-[34px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[30px] sm:min-h-[34px] px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           active
                             ? 'bg-[#FFFCF5] text-[#0B140E] font-semibold'
                             : 'text-[#F4EFE5]/78 hover:text-[#FFFCF5] hover:bg-white/[0.08]'
@@ -902,7 +902,7 @@ export function AdminPage() {
 
           <nav
             aria-label="Safari Desk sections"
-            className="flex items-center gap-1 px-3 py-2 overflow-x-auto route-rail-scroll"
+            className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 overflow-x-auto route-rail-scroll"
           >
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
@@ -915,7 +915,7 @@ export function AdminPage() {
                     setActiveTab(tab.id);
                     setStatusMessage('');
                   }}
-                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#C9A35A]/22 text-[#FFFCF5] shadow-[inset_0_-2px_0_#C9A35A]'
                       : 'text-[#F4EFE5]/72 hover:text-[#FFFCF5] hover:bg-white/[0.06]'
@@ -924,7 +924,7 @@ export function AdminPage() {
                   <span>{tab.label}</span>
                   {typeof tab.count === 'number' ? (
                     <span
-                      className={`font-mono text-[11px] tabular-nums ${
+                      className={`font-mono text-[10.5px] sm:text-[11px] tabular-nums ${
                         active ? 'text-[#DFB567]' : 'text-[#F4EFE5]/48'
                       }`}
                     >
@@ -1148,7 +1148,7 @@ export function AdminPage() {
               </p>
             ) : null}
 
-            <div className="rounded-3xl bg-[#F4EFE5]/[0.96] backdrop-blur-2xl text-[#122117] p-5 sm:p-7 shadow-[0_28px_70px_rgba(0,0,0,0.52)]">
+            <div className="rounded-2xl sm:rounded-3xl bg-[#F4EFE5]/[0.96] backdrop-blur-2xl text-[#122117] p-3 sm:p-7 shadow-[0_28px_70px_rgba(0,0,0,0.52)]">
               {activeTab === 'tours' ? (
                 <ToursManager
                   tours={adminTours}

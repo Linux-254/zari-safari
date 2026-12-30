@@ -58,7 +58,7 @@ function sanitizeBaseName(name: string): string {
 export async function uploadSafariMediaFile(
   file: File,
   kind: 'image' | 'video',
-  folder: 'scrapbook' | 'stories' | 'covers' = 'scrapbook'
+  folder: 'scrapbook' | 'stories' | 'covers' | 'tours' | 'destinations' = 'scrapbook'
 ): Promise<string> {
   if (!supabase) {
     throw new Error(

@@ -6,7 +6,6 @@ import {
   MessageSquare,
   Pause,
   Play,
-  Search,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -29,6 +28,7 @@ import {
   StaffMember,
   StaffRole,
 } from '../../lib/types';
+import { AdminFilterBar } from './AdminFilterBar';
 import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 interface TeamManagerProps {
@@ -416,23 +416,23 @@ export function TeamManager({
       {/* Invite a Team Member */}
       <form
         onSubmit={handleInviteSubmit}
-        className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-5 sm:p-6 space-y-4"
+        className="bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3.5 sm:p-6 space-y-2.5 sm:space-y-4"
       >
-        <div className="flex items-center gap-2.5">
-          <MailPlus className="w-5 h-5 text-[#B8613B]" />
+        <div className="flex items-center gap-2">
+          <MailPlus className="w-4 h-4 sm:w-5 sm:h-5 text-[#B8613B] shrink-0" />
           <div>
-            <h3 className="font-display text-lg sm:text-xl text-[#122117]">
-              Invite a team member by email
+            <h3 className="font-display text-base sm:text-xl text-[#122117] leading-tight">
+              Invite a team member
             </h3>
-            <p className="text-xs text-[#1B2E1F]/70">
-              Pre-assign a role before connecting team authentication (e.g. Supabase Auth).
+            <p className="text-[11px] sm:text-xs text-[#1B2E1F]/70 leading-snug">
+              Pre-assign a role for team login.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label className="space-y-1 text-xs sm:text-sm">
-            <span className="font-medium text-[#122117]">Team Email *</span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+          <label className="col-span-2 sm:col-span-1 space-y-1 text-[11px] sm:text-sm">
+            <span className="font-medium text-[#122117] block">Team Email *</span>
             <input
               type="email"
               required
@@ -440,26 +440,26 @@ export function TeamManager({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="photographer@company.com"
-              className="w-full min-h-[42px] px-3 rounded-lg bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-sm"
+              className="w-full min-h-[36px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-lg bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-xs sm:text-sm"
             />
           </label>
-          <label className="space-y-1 text-xs sm:text-sm">
-            <span className="font-medium text-[#122117]">Name (optional)</span>
+          <label className="space-y-1 text-[11px] sm:text-sm">
+            <span className="font-medium text-[#122117] block">Name (optional)</span>
             <input
               type="text"
               maxLength={100}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g. Hassan Bakari"
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-sm"
+              className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-xs sm:text-sm"
             />
           </label>
-          <label className="space-y-1 text-xs sm:text-sm">
-            <span className="font-medium text-[#122117]">Role</span>
+          <label className="space-y-1 text-[11px] sm:text-sm">
+            <span className="font-medium text-[#122117] block">Role</span>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as StaffRole)}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-sm"
+              className="w-full min-h-[36px] sm:min-h-[44px] px-2 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-xs sm:text-sm"
             >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r} value={r}>
@@ -468,18 +468,18 @@ export function TeamManager({
               ))}
             </select>
           </label>
-          <div className="flex items-end">
+          <div className="col-span-2 lg:col-span-1 flex items-end">
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[42px] px-5 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[38px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-xs sm:text-sm font-semibold hover:bg-[#122117] transition-colors disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Inviting...' : 'Send Invite'}
             </button>
           </div>
         </div>
 
-        <p className="text-xs text-[#1B2E1F]/70 bg-[#F4EFE5]/70 rounded-xl px-3.5 py-2.5">
+        <p className="text-[11px] sm:text-xs text-[#1B2E1F]/70 bg-[#F4EFE5]/70 rounded-lg sm:rounded-xl px-3 py-2">
           <strong>{STAFF_ROLE_META[role].label}:</strong>{' '}
           {STAFF_ROLE_META[role].summary}
         </p>
@@ -566,71 +566,46 @@ export function TeamManager({
         </div>
       ) : null}
 
-      {/* Directory Search & Filters */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
-        <div className="relative flex-1 lg:max-w-sm">
-          <Search
-            aria-hidden="true"
-            className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              staffPagination.setPage(1);
-              invitePagination.setPage(1);
-            }}
-            placeholder="Search name, email, role..."
-            aria-label="Search team directory"
-            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
-          />
-        </div>
-        <select
-          aria-label="Filter by role"
-          value={roleFilter}
-          onChange={(e) => {
-            setRoleFilter(e.target.value as 'all' | StaffRole);
+      <AdminFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          staffPagination.setPage(1);
+          invitePagination.setPage(1);
+        }}
+        searchPlaceholder="Search name, email, role..."
+        searchAriaLabel="Search team directory"
+        selectFilter={{
+          ariaLabel: 'Filter by role',
+          value: roleFilter,
+          onChange: (value) => {
+            setRoleFilter(value as 'all' | StaffRole);
             staffPagination.setPage(1);
             invitePagination.setPage(1);
-          }}
-          className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
-        >
-          <option value="all">All roles</option>
-          {ROLE_OPTIONS.map((r) => (
-            <option key={r} value={r}>
-              {STAFF_ROLE_META[r].label}
-            </option>
-          ))}
-        </select>
-        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'active', label: 'Active' },
-              { id: 'paused', label: 'Paused' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(opt.id);
-                staffPagination.setPage(1);
-                invitePagination.setPage(1);
-              }}
-              className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                statusFilter === opt.id
-                  ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                  : 'text-[#1B2E1F]/72 hover:text-[#122117]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
-      </div>
+          },
+          options: [
+            { value: 'all', label: 'All roles' },
+            ...ROLE_OPTIONS.map((r) => ({
+              value: r,
+              label: STAFF_ROLE_META[r].label,
+            })),
+          ],
+        }}
+        tabs={[
+          { id: 'all', label: 'All' },
+          { id: 'active', label: 'Active' },
+          { id: 'paused', label: 'Paused' },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={(id) => {
+          setStatusFilter(id as 'all' | 'active' | 'paused');
+          staffPagination.setPage(1);
+          invitePagination.setPage(1);
+        }}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        countText={`${filteredStaff.length} active · ${filteredInvites.length} invited`}
+      />
 
       {/* Active Team Members + Open Invites */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">

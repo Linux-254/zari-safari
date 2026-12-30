@@ -1,9 +1,11 @@
-import { ArrowUpRight, Camera, Check, Image as ImageIcon, Search, X } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { ArrowUpRight, Camera, Check, Image as ImageIcon, Loader2, Upload, X } from 'lucide-react';
+import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 import { updateItemCoverMedia } from '../../lib/cmsService';
 import { IMAGE_KEY_OPTIONS } from '../../lib/media';
+import { isSupabaseConfigured, uploadSafariMediaFile } from '../../lib/supabase';
 import { Destination, ImageKey, Story, Tour } from '../../lib/types';
 import { VisualPlate } from '../VisualPlate';
+import { AdminFilterBar } from './AdminFilterBar';
 import { AdminPagination, ClearFiltersButton, usePagination } from './AdminPagination';
 
 type TargetKind = 'tours' | 'destinations' | 'stories';
@@ -50,6 +52,7 @@ export function CoverPhotosManager({
   const [imageKey, setImageKey] = useState<ImageKey>('mara-lion');
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
   const items = useMemo<CoverTarget[]>(() => {
@@ -111,9 +114,30 @@ export function CoverPhotosManager({
     setError('');
   };
 
+  const handleUploadPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setUploading(true);
+    try {
+      const publicUrl = await uploadSafariMediaFile(file, 'image', 'covers');
+      setCoverImageUrl(publicUrl);
+      onStatus('Cover photo uploaded to Supabase Storage.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to upload photo.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!selected) return;
+    if (uploading) {
+      setError('Please wait for the photo upload to finish before saving.');
+      return;
+    }
     setError('');
     const cleanUrl = coverImageUrl.trim();
     if (cleanUrl && !/^https:\/\/[^\s]+$/i.test(cleanUrl)) {
@@ -175,14 +199,14 @@ export function CoverPhotosManager({
       {selected ? (
         <form
           onSubmit={handleSave}
-          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm"
+          className="bg-[#FFFCF5] border border-[#1B2E1F]/18 rounded-2xl p-3.5 sm:p-6 space-y-3 sm:space-y-5 shadow-sm"
         >
-          <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#1B2E1F]/10">
-            <div>
-              <p className="font-mono text-[11px] text-[#B8613B]">
+          <div className="flex items-start justify-between gap-2 pb-2 sm:pb-3 border-b border-[#1B2E1F]/10">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] sm:text-[11px] text-[#B8613B] truncate">
                 {selected.subtitle}
               </p>
-              <h3 className="font-display text-xl sm:text-2xl text-[#122117]">
+              <h3 className="font-display text-lg sm:text-2xl text-[#122117] leading-tight truncate">
                 {selected.title}
               </h3>
             </div>
@@ -190,45 +214,71 @@ export function CoverPhotosManager({
               type="button"
               onClick={() => setSelected(null)}
               aria-label="Close photo editor"
-              className="w-10 h-10 rounded-xl border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer shrink-0"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl border border-[#1B2E1F]/20 inline-flex items-center justify-center hover:bg-[#F4EFE5] cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-5 space-y-2">
-              <p className="text-xs font-medium text-[#122117]">
-                Live Cover Preview
-              </p>
-              <div className="aspect-[16/10] rounded-xl overflow-hidden bg-[#122117] border border-[#1B2E1F]/15">
-                <VisualPlate
-                  imageKey={imageKey}
-                  imageUrl={coverImageUrl}
-                  title={selected.title}
-                  className="w-full h-full"
-                />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
+            <div className="lg:col-span-5 grid grid-cols-12 lg:block gap-2.5 items-center">
+              <div className="col-span-4 lg:mb-2">
+                <p className="hidden lg:block text-xs font-medium text-[#122117] mb-1.5">
+                  Live Cover Preview
+                </p>
+                <div className="aspect-[16/10] rounded-lg sm:rounded-xl overflow-hidden bg-[#122117] border border-[#1B2E1F]/15">
+                  <VisualPlate
+                    imageKey={imageKey}
+                    imageUrl={coverImageUrl}
+                    title={selected.title}
+                    className="w-full h-full"
+                  />
+                </div>
               </div>
-              <label className="block space-y-1 pt-2 text-xs sm:text-sm">
-                <span className="font-medium text-[#122117]">
-                  Paste a Photo Link (optional https:// link)
-                </span>
+              <div className="col-span-8 space-y-1 text-[11px] sm:text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <label htmlFor="cover-photo-url-input" className="font-medium text-[#122117] block">
+                    Photo Link (optional https://)
+                  </label>
+                  {isSupabaseConfigured ? (
+                    <label
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B2E1F] text-[#FFFCF5] text-[10px] sm:text-[11px] font-semibold hover:bg-[#122117] transition-colors ${
+                        uploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+                      }`}
+                    >
+                      {uploading ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Upload className="w-3 h-3" />
+                      )}
+                      <span>{uploading ? 'Uploading...' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={uploading}
+                        onChange={(e) => void handleUploadPhoto(e)}
+                        className="sr-only"
+                      />
+                    </label>
+                  ) : null}
+                </div>
                 <input
+                  id="cover-photo-url-input"
                   type="url"
                   maxLength={500}
                   value={coverImageUrl}
                   onChange={(e) => setCoverImageUrl(e.target.value)}
-                  placeholder="https://... (leave empty to use chosen house photo)"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-xs font-mono"
+                  placeholder="https://... (empty = house photo)"
+                  className="w-full min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#F4EFE5]/55 border border-[#1B2E1F]/20 text-xs font-mono"
                 />
-              </label>
+              </div>
             </div>
 
-            <div className="lg:col-span-7 space-y-2">
-              <p className="text-xs font-medium text-[#122117]">
+            <div className="lg:col-span-7 space-y-1.5">
+              <p className="text-[11px] sm:text-xs font-medium text-[#122117]">
                 Or Pick a House Expedition Photograph
               </p>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[260px] overflow-y-auto p-1">
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2 max-h-[144px] sm:max-h-[260px] overflow-y-auto p-0.5 sm:p-1">
                 {IMAGE_KEY_OPTIONS.map((opt) => {
                   const active = imageKey === opt.value;
                   return (
@@ -236,7 +286,7 @@ export function CoverPhotosManager({
                       key={opt.value}
                       type="button"
                       onClick={() => setImageKey(opt.value)}
-                      className={`group relative aspect-[4/3] rounded-xl overflow-hidden text-left border-2 transition-all cursor-pointer ${
+                      className={`group relative aspect-[4/3] rounded-lg sm:rounded-xl overflow-hidden text-left border-2 transition-all cursor-pointer ${
                         active
                           ? 'border-[#B8613B] ring-2 ring-[#B8613B]/35'
                           : 'border-transparent hover:border-[#1B2E1F]/35'
@@ -247,14 +297,14 @@ export function CoverPhotosManager({
                         title={opt.label}
                         className="w-full h-full"
                       />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
+                      <div className="hidden sm:block absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
                         <p className="text-[9px] text-[#FFFCF5] leading-tight line-clamp-1">
                           {opt.label.replace(' (Photo)', '')}
                         </p>
                       </div>
                       {active ? (
-                        <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#B8613B] text-[#FFFCF5] inline-flex items-center justify-center">
-                          <Check className="w-3 h-3" />
+                        <span className="absolute top-1 right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#B8613B] text-[#FFFCF5] inline-flex items-center justify-center">
+                          <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                         </span>
                       ) : null}
                     </button>
@@ -264,18 +314,18 @@ export function CoverPhotosManager({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2 border-t border-[#1B2E1F]/10">
+          <div className="flex flex-row gap-2 sm:gap-3 pt-2 border-t border-[#1B2E1F]/10">
             <button
               type="submit"
-              disabled={saving}
-              className="min-h-[44px] px-6 rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
+              disabled={saving || uploading}
+              className="flex-1 sm:flex-none min-h-[40px] sm:min-h-[44px] px-5 sm:px-6 rounded-lg sm:rounded-xl bg-[#1B2E1F] text-[#FFFCF5] text-xs sm:text-sm font-semibold hover:bg-[#122117] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Updating Photo...' : 'Save New Photo'}
             </button>
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="min-h-[44px] px-5 rounded-xl border border-[#1B2E1F]/20 text-sm cursor-pointer"
+              className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg sm:rounded-xl border border-[#1B2E1F]/20 text-xs sm:text-sm cursor-pointer"
             >
               Cancel
             </button>
@@ -283,63 +333,42 @@ export function CoverPhotosManager({
         </form>
       ) : null}
 
-      {/* Filter bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 bg-[#FFFCF5] border border-[#1B2E1F]/14 rounded-xl p-3">
-        <div className="relative flex-1 lg:max-w-xs">
-          <Search className="w-4 h-4 text-[#1B2E1F]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              pagination.setPage(1);
-            }}
-            placeholder="Find a safari, place, or story..."
-            className="w-full min-h-[38px] pl-9 pr-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-sm focus:outline-none focus:border-[#1B2E1F]"
-          />
-        </div>
-        <select
-          aria-label="Filter by photo source"
-          value={sourceFilter}
-          onChange={(e) => {
-            setSourceFilter(e.target.value as 'all' | 'custom' | 'house');
+      <AdminFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          pagination.setPage(1);
+        }}
+        searchPlaceholder="Find a safari, place, or story..."
+        searchAriaLabel="Search cover targets"
+        selectFilter={{
+          ariaLabel: 'Filter by photo source',
+          value: sourceFilter,
+          onChange: (value) => {
+            setSourceFilter(value as 'all' | 'custom' | 'house');
             pagination.setPage(1);
-          }}
-          className="min-h-[38px] px-3 rounded-lg bg-[#F4EFE5]/60 border border-[#1B2E1F]/18 text-xs sm:text-sm"
-        >
-          <option value="all">All sources</option>
-          <option value="custom">Custom URL</option>
-          <option value="house">House photo</option>
-        </select>
-        <div className="flex items-center gap-1 p-1 bg-[#F4EFE5]/75 rounded-lg overflow-x-auto route-rail-scroll">
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'tours', label: 'Journeys' },
-            { id: 'destinations', label: 'Places' },
-            { id: 'stories', label: 'Stories' },
-          ].map((tab) => {
-            const active = filterKind === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setFilterKind(tab.id as 'all' | TargetKind);
-                  pagination.setPage(1);
-                }}
-                className={`min-h-[30px] px-3 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#1B2E1F] text-[#FFFCF5]'
-                    : 'text-[#1B2E1F]/72 hover:text-[#122117]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-        {hasActiveFilters ? <ClearFiltersButton onClick={resetFilters} /> : null}
-      </div>
+          },
+          options: [
+            { value: 'all', label: 'All sources' },
+            { value: 'custom', label: 'Custom URL' },
+            { value: 'house', label: 'House photo' },
+          ],
+        }}
+        tabs={[
+          { id: 'all', label: 'All' },
+          { id: 'tours', label: 'Journeys' },
+          { id: 'destinations', label: 'Places' },
+          { id: 'stories', label: 'Stories' },
+        ]}
+        activeTab={filterKind}
+        onTabChange={(id) => {
+          setFilterKind(id as 'all' | TargetKind);
+          pagination.setPage(1);
+        }}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        countText={`${items.length} of ${tours.length + destinations.length + stories.length}`}
+      />
 
       {pagination.pageItems.length === 0 ? (
         <div className="bg-[#FFFCF5] border border-[#1B2E1F]/15 rounded-xl p-8 text-center space-y-3">
